@@ -1,0 +1,641 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0e0e10"><link rel="icon" type="image/png" href="/favicon.png"><link rel="preload" href="/_astro/ibm-plex-mono-latin-400-normal.DMJ8VG8y.woff2" as="font" type="font/woff2" crossorigin="anonymous"><meta name="description" content="RISC 계열의 명령어 집합 구조(ISA), 스마트폰과 임베디드 기기 등에 널리 사용 <br> 이 노트는 32bit ARM(AArch32) 기준 <br> r0 r12의 범용 레지스터와 r13 r15, CPSR(Current Program Status Register)의 특수 레지스터로…"><link rel="alternate" type="application/rss+xml" title="kirin" href="/rss.xml"><link rel="sitemap" href="/sitemap.xml"><title>ARM Architecture | kirin</title><style>.ls[data-astro-cid-i36apd2x]{font-family:var(--font-mono);font-size:var(--text-sm);margin:0;padding:0;list-style:none}li[data-astro-cid-i36apd2x]{gap:var(--space-4);padding:var(--space-1) var(--space-3);border-left:2px solid #0000;grid-template-columns:10ch 10ch 9ch minmax(0,1fr) auto;align-items:baseline;display:grid}.no-kind[data-astro-cid-i36apd2x] li[data-astro-cid-i36apd2x]{grid-template-columns:10ch 10ch minmax(0,1fr) auto}li[data-astro-cid-i36apd2x]:hover,li[data-astro-cid-i36apd2x]:focus-within{background:var(--panel);border-left-color:var(--gold)}.perm[data-astro-cid-i36apd2x],time[data-astro-cid-i36apd2x]{color:var(--muted)}.locked[data-astro-cid-i36apd2x] .perm[data-astro-cid-i36apd2x]{color:var(--vermilion)}.kind[data-astro-cid-i36apd2x]{color:var(--celadon)}a[data-astro-cid-i36apd2x]{font-family:var(--font-sans);font-size:var(--text-base);color:var(--ink);text-decoration:none}a[data-astro-cid-i36apd2x]:hover{color:var(--gold);text-decoration:underline}.lock[data-astro-cid-i36apd2x]{margin-left:var(--space-2);font-size:var(--text-xs);color:var(--vermilion)}.tags[data-astro-cid-i36apd2x]{color:var(--muted);text-align:right}.empty[data-astro-cid-i36apd2x]{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--muted)}@media (width<=48rem){li[data-astro-cid-i36apd2x],.no-kind[data-astro-cid-i36apd2x] li[data-astro-cid-i36apd2x]{gap:0 var(--space-3);grid-template-columns:auto auto 1fr}.perm[data-astro-cid-i36apd2x]{display:none}a[data-astro-cid-i36apd2x]{grid-column:1/-1}.tags[data-astro-cid-i36apd2x]{text-align:left;grid-column:1/-1}}
+</style><link rel="stylesheet" href="/_astro/_..FC9b0ucU.css"><link rel="stylesheet" href="/_astro/Base.CRMqrcRw.css"><link rel="preload" as="font" type="font/woff2" href="/_astro/plex-kr-400.03247edb7248.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/_astro/plex-kr-600.9a37210416ba.woff2" crossorigin><style>@font-face{font-family:"Plex KR Subset";font-weight:400;font-display:block;src:url("/_astro/plex-kr-400.03247edb7248.woff2") format("woff2")}@font-face{font-family:"Plex KR Subset";font-weight:600;font-display:block;src:url("/_astro/plex-kr-600.9a37210416ba.woff2") format("woff2")}</style></head><body><a class="sr-only" href="#main">본문으로 건너뛰기</a><div class="page"><header class="site-header" data-astro-cid-nen7h5rs><a class="brand" href="/" aria-label="kirin 홈" data-astro-cid-nen7h5rs><span class="who" data-astro-cid-nen7h5rs>kirin@pwnlab</span>:<span class="where" data-astro-cid-nen7h5rs>~/notes/arm</span>$</a><nav aria-label="주요 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-astro-cid-nen7h5rs><a href="/writeups/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>1:</span>Writeups</a></li><li data-astro-cid-nen7h5rs><a href="/cve/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>2:</span>CVE</a></li><li data-astro-cid-nen7h5rs><a href="/notes/" aria-current="page" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>3:</span>Notes</a></li><li data-astro-cid-nen7h5rs><a href="/projects/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>4:</span>Projects</a></li><li data-astro-cid-nen7h5rs><a href="/search/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>5:</span>Search</a></li><li data-astro-cid-nen7h5rs><a href="/about/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>6:</span>About</a></li></ul></nav></header><main id="main"><article class="post" data-pagefind-body data-astro-cid-g5songws><header data-astro-cid-g5songws><div data-pagefind-ignore data-astro-cid-g5songws><p class="prompt"><span class="who">kirin@pwnlab</span>:<span class="where">~/notes</span><span class="sigil">$</span>cat arm.md</p></div><h1 data-astro-cid-g5songws>ARM Architecture</h1><p class="kind" data-pagefind-ignore data-astro-cid-g5songws><a href="/notes/" data-pagefind-filter="kind" data-astro-cid-g5songws>Notes</a></p><dl class="meta" data-astro-cid-g5songws><div data-pagefind-ignore data-astro-cid-g5songws><dt data-pagefind-ignore data-astro-cid-g5songws>date</dt><dd data-astro-cid-g5songws>2026-12-28</dd></div></dl></header><aside class="toc" data-pagefind-ignore data-astro-cid-g5songws><nav class="toc" aria-labelledby="toc-title" data-toc data-astro-cid-7k3pnqyz><details data-toc-details data-astro-cid-7k3pnqyz><summary data-astro-cid-7k3pnqyz><p class="prompt" id="toc-title"><span class="who">kirin@pwnlab</span>:<span class="where">~/notes</span><span class="sigil">$</span>grep -n &#39;^#&#39; arm.md<span class="sr-only" data-astro-cid-7k3pnqyz>목차</span></p><span class="count" data-astro-cid-7k3pnqyz>(27)</span></summary><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#definition-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>  7</span><span class="t" data-astro-cid-7k3pnqyz>Definition </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#register-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 11</span><span class="t" data-astro-cid-7k3pnqyz>Register </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#범용-레지스터-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 15</span><span class="t" data-astro-cid-7k3pnqyz>범용 레지스터 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#특수-레지스터-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 28</span><span class="t" data-astro-cid-7k3pnqyz>특수 레지스터 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#fp와-lr-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 39</span><span class="t" data-astro-cid-7k3pnqyz>fp와 lr </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#pc와-pipelining-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 55</span><span class="t" data-astro-cid-7k3pnqyz>PC와 Pipelining </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#cpsr-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 64</span><span class="t" data-astro-cid-7k3pnqyz>CPSR </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#flag-field-3128-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 73</span><span class="t" data-astro-cid-7k3pnqyz>Flag Field (31:28) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#i-f-t-bit-75-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 81</span><span class="t" data-astro-cid-7k3pnqyz>I, F, T bit (7:5) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#processor-mode-40-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 85</span><span class="t" data-astro-cid-7k3pnqyz>Processor Mode (4:0) </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#banked-register-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 98</span><span class="t" data-astro-cid-7k3pnqyz>Banked Register </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#모드-전환-user---abort---user-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>111</span><span class="t" data-astro-cid-7k3pnqyz>모드 전환 (User -&gt; Abort -&gt; User) </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#assembly-기본-구조-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>115</span><span class="t" data-astro-cid-7k3pnqyz>Assembly 기본 구조 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#condition-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>128</span><span class="t" data-astro-cid-7k3pnqyz>Condition </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#operand2-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>146</span><span class="t" data-astro-cid-7k3pnqyz>Operand2 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#assembly-명령어-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>154</span><span class="t" data-astro-cid-7k3pnqyz>Assembly 명령어 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#function-prologue--epilogue-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>182</span><span class="t" data-astro-cid-7k3pnqyz>Function Prologue / Epilogue </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#stack-frame-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>197</span><span class="t" data-astro-cid-7k3pnqyz>Stack Frame </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#x86-64와-비교-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>218</span><span class="t" data-astro-cid-7k3pnqyz>x86-64와 비교 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#exploitation-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>228</span><span class="t" data-astro-cid-7k3pnqyz>Exploitation </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#exploitation-x86-64와의-차이-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>233</span><span class="t" data-astro-cid-7k3pnqyz>Exploitation (x86-64와의 차이) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#leaf--non-leaf-함수-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>244</span><span class="t" data-astro-cid-7k3pnqyz>Leaf / Non-leaf 함수 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#thumb-bit-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>254</span><span class="t" data-astro-cid-7k3pnqyz>Thumb bit </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#rop-gadget-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>260</span><span class="t" data-astro-cid-7k3pnqyz>ROP Gadget </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#shellcode와-cache-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>268</span><span class="t" data-astro-cid-7k3pnqyz>Shellcode와 Cache </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#arm64aarch64-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>272</span><span class="t" data-astro-cid-7k3pnqyz>ARM64(AArch64) </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#key-takeaways-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>278</span><span class="t" data-astro-cid-7k3pnqyz>Key Takeaways </span></a></li></ol></details></nav><script>
+  // is:inline keeps this in the page, so on protected posts it is encrypted with it
+  // instead of becoming a separate unencrypted /_astro/*.js file.
+  // Runs after parsing: the headings come after this script and the page height must be final.
+  // (Protected posts are written in by staticrypt after load, so also handle an already-parsed document.)
+  const init = () => {
+    const nav = document.querySelector('[data-toc]');
+    if (!nav) return;
+    // The desktop column is always open; on mobile the list starts collapsed.
+    const details = nav.querySelector('[data-toc-details]');
+    const desktop = matchMedia('(min-width: 64rem)');
+    const sync = () => (details.open = desktop.matches);
+    desktop.addEventListener('change', sync);
+    sync();
+
+    // Mark the last heading that has scrolled past the top of the viewport.
+    const links = [...nav.querySelectorAll('a[href^="#"]')];
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const jump = document.querySelector('[data-jump]');
+    // Keep long mobile posts navigable without covering the text with a floating control.
+    targets.slice(1).forEach((heading) => {
+      if (!heading || heading.tagName !== 'H2' || !jump) return;
+      const shortcut = jump.cloneNode(true);
+      shortcut.setAttribute('data-pagefind-ignore', '');
+      heading.after(shortcut);
+    });
+    document.addEventListener('click', (event) => {
+      if (desktop.matches) return;
+      if (event.target.closest('[data-jump]')) {
+        event.preventDefault();
+        details.open = true;
+        details.querySelector('summary').focus({ preventScroll: true });
+        nav.scrollIntoView({ block: 'start' });
+      } else if (event.target.closest('[data-toc] a')) {
+        details.open = false;
+      }
+    });
+    const TOP = 120;
+    const list = nav.querySelector('ol');
+    let queued = false;
+    let current = -1;
+    const update = () => {
+      queued = false;
+      let active = 0;
+      targets.forEach((el, i) => {
+        if (el && el.getBoundingClientRect().top <= TOP) active = i;
+      });
+      // The post can end above the related posts and keyboard help.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) active = targets.length - 1;
+      links.forEach((a, i) => (i === active ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+      if (active === current) return;
+      current = active;
+      // Keep the current heading visible in a long list; scrollIntoView would also move the page.
+      const box = list.getBoundingClientRect();
+      const item = links[active].getBoundingClientRect();
+      if (item.top < box.top || item.bottom > box.bottom) list.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+    };
+    addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    update();
+  };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', init);
+  else init();
+</script></aside><div class="body" data-astro-cid-g5songws><h2 id="definition-">Definition <br></h2>
+<p>RISC 계열의 명령어 집합 구조(ISA), 스마트폰과 임베디드 기기 등에 널리 사용 <br>
+이 노트는 32bit ARM(AArch32) 기준 <br></p>
+<h2 id="register-">Register <br></h2>
+<p>r0 ~ r12의 범용 레지스터와 r13 ~ r15, CPSR(Current Program Status Register)의 특수 레지스터로 구성 <br>
+모두 4byte 크기 <br></p>
+<h3 id="범용-레지스터-">범용 레지스터 <br></h3>
+<table>
+<thead>
+<tr>
+<th>이름</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>r0 ~ r3</td>
+<td>함수의 매개변수와 반환 값을 담는 레지스터, scratch 레지스터</td>
+</tr>
+<tr>
+<td>r4 ~ r10</td>
+<td>변수 레지스터</td>
+</tr>
+<tr>
+<td>r11</td>
+<td>Frame Pointer, x86-64에서의 rbp</td>
+</tr>
+<tr>
+<td>r12</td>
+<td>Intra Procedural Call</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>r0 ~ r3: scratch/temporary 레지스터, 어떤 함수에서도 자유롭게 사용 가능</li>
+<li>r4 ~ r11: callee-save 레지스터, 함수가 종료된 후에도 원래의 상태를 유지해야 함</li>
+<li>callee가 r4 ~ r11을 사용하려면 데이터를 스택에 저장해두고, 함수가 끝날 때 pop으로 복구</li>
+</ul>
+<h3 id="특수-레지스터-">특수 레지스터 <br></h3>
+<table>
+<thead>
+<tr>
+<th>이름</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>r13(SP)</td>
+<td>Stack Pointer, x86-64에서의 rsp</td>
+</tr>
+<tr>
+<td>r14(LR)</td>
+<td>Link Register, return 주소 저장</td>
+</tr>
+<tr>
+<td>r15(PC)</td>
+<td>Program Counter, x86-64에서의 rip</td>
+</tr>
+<tr>
+<td>CPSR</td>
+<td>Current Program Status Register, 상태 레지스터</td>
+</tr>
+</tbody>
+</table>
+<p>Thumb 모드에서는 범용 레지스터로 r0 ~ r7까지만 사용, Frame Pointer는 r11 대신 r7 사용 <br></p>
+<h3 id="fp와-lr-">fp와 lr <br></h3>
+<p><strong>fp(Frame Pointer, r11)</strong>: x86-64의 rbp <br></p>
+<ul>
+<li>현재 함수의 스택 프레임을 가리키는 기준점</li>
+<li>sp는 push/pop을 할 때마다 움직이므로, 고정된 fp를 기준으로 지역 변수에 접근</li>
+<li>x86-64의 <code>[rbp-0x10]</code>이 ARM에서는 <code>[fp, #-16]</code> 형태로 나타남</li>
+</ul>
+<p><strong>lr(Link Register, r14)</strong>: 복귀 주소를 담는 레지스터, MIPS의 $ra <br></p>
+<ul>
+<li>x86-64: <code>call</code>이 복귀 주소를 스택에 push</li>
+<li>ARM: <code>bl</code>이 복귀 주소를 lr에 저장</li>
+<li>lr은 하나뿐이므로 함수 안에서 다시 <code>bl</code>을 실행하면 덮어써짐, 따라서 다른 함수를 호출하는 함수는 lr을 스택에 저장</li>
+</ul>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.t2nri.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">main -&gt; A 호출    lr = main으로 돌아갈 주소</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">A    -&gt; B 호출    lr = A로 돌아갈 주소 (main으로 돌아갈 주소가 사라짐)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="main -> A 호출    lr = main으로 돌아갈 주소A    -> B 호출    lr = A로 돌아갈 주소 (main으로 돌아갈 주소가 사라짐)"><div></div></button></div></figure></div>
+<h3 id="pc와-pipelining-">PC와 Pipelining <br></h3>
+<p>ARM의 Pipelining 특성 때문에 PC는 실제 실행되는 명령어의 두 줄 앞에 존재 <br></p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>ARM 모드</th>
+<th>Thumb 모드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fetch</td>
+<td>PC</td>
+<td>PC</td>
+</tr>
+<tr>
+<td>decode</td>
+<td>PC-4</td>
+<td>PC-2</td>
+</tr>
+<tr>
+<td>execute</td>
+<td>PC-8</td>
+<td>PC-4</td>
+</tr>
+</tbody>
+</table>
+<h2 id="cpsr-">CPSR <br></h2>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">31  30  29  28  27        8   7   6   5   4      0</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+---+---+---+---+------------+---+---+---+--------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">| N | Z | C | V |   UNUSED   | I | F | T |  MODE  |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+---+---+---+---+------------+---+---+---+--------+</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=" 31  30  29  28  27        8   7   6   5   4      0+---+---+---+---+------------+---+---+---+--------+| N | Z | C | V |   UNUSED   | I | F | T |  MODE  |+---+---+---+---+------------+---+---+---+--------+"><div></div></button></div></figure></div>
+<h3 id="flag-field-3128-">Flag Field (31:28) <br></h3>
+<p>방금 처리된 연산 결과의 상태를 나타냄 <br></p>
+<ul>
+<li><strong>N</strong>egative flag: 결과값이 음수일 때 1로 설정</li>
+<li><strong>Z</strong>ero flag: 결과값이 0일 때 1로 설정</li>
+<li><strong>C</strong>arry flag: 덧셈에서 Carry 발생 시 1로 설정, 뺄셈에서 Borrow 발생 시 0으로 설정</li>
+<li>o<strong>V</strong>erflow flag: 덧셈 / 뺄셈에서 Signed Overflow 발생 시 1로 설정</li>
+</ul>
+<h3 id="i-f-t-bit-75-">I, F, T bit (7:5) <br></h3>
+<ul>
+<li>I, F: 각각 IRQ, FIQ를 비활성화하는 비트, 1로 설정하면 해당 인터럽트 비활성화</li>
+<li>T: 0은 ARM 모드, 1은 Thumb 모드</li>
+</ul>
+<h3 id="processor-mode-40-">Processor Mode (4:0) <br></h3>
+<p>User 모드를 제외한 6개의 모드는 Privileged 모드로 스스로 모드를 바꿀 수 있음 <br></p>
+<table>
+<thead>
+<tr>
+<th>M[4:0]</th>
+<th>Mode</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0b10000</td>
+<td>User</td>
+<td>애플리케이션이 동작하는 모드, CPSR에서 flag field만 수정 가능</td>
+</tr>
+<tr>
+<td>0b10001</td>
+<td>Fast Interrupt Request (FIQ)</td>
+<td>높은(fast) 우선순위 인터럽트 발생 시 진입</td>
+</tr>
+<tr>
+<td>0b10010</td>
+<td>Interrupt Request (IRQ)</td>
+<td>낮은 우선순위 인터럽트 발생 시 진입</td>
+</tr>
+<tr>
+<td>0b10011</td>
+<td>Supervisor (SVC)</td>
+<td>시스템 콜(SVC) 발생 시 진입</td>
+</tr>
+<tr>
+<td>0b10111</td>
+<td>Abort</td>
+<td>메모리 접근 실패 시 진입</td>
+</tr>
+<tr>
+<td>0b11011</td>
+<td>Undefined</td>
+<td>정의되지 않은 명령어 확인 시 진입</td>
+</tr>
+<tr>
+<td>0b11111</td>
+<td>System</td>
+<td>User 모드의 Privileged 버전, CPSR의 모든 비트 수정 가능 (User 모드와 레지스터 공유)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="banked-register-">Banked Register <br></h2>
+<p>각 모드 별로 물리적으로 따로 존재하는 레지스터 <br>
+banked register가 아닌 레지스터는 User &amp; System 모드의 레지스터를 공유 <br></p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Banked Register</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>User &amp; System</td>
+<td>없음 (기본 레지스터, SPSR 없음)</td>
+</tr>
+<tr>
+<td>FIQ</td>
+<td>r8 ~ r14, SPSR</td>
+</tr>
+<tr>
+<td>IRQ</td>
+<td>r13, r14, SPSR</td>
+</tr>
+<tr>
+<td>SVC</td>
+<td>r13, r14, SPSR</td>
+</tr>
+<tr>
+<td>Abort</td>
+<td>r13, r14, SPSR</td>
+</tr>
+<tr>
+<td>Undefined</td>
+<td>r13, r14, SPSR</td>
+</tr>
+</tbody>
+</table>
+<h3 id="모드-전환-user---abort---user-">모드 전환 (User -&gt; Abort -&gt; User) <br></h3>
+<ul>
+<li>User -&gt; Abort: CPSR을 SPSR(Saved Program Status Register)에 저장, 공유하는 r0 ~ r12는 스택에 저장</li>
+<li>Abort -&gt; User: 스택에 저장한 레지스터를 복구, SPSR을 CPSR로 복구</li>
+</ul>
+<h2 id="assembly-기본-구조-">Assembly 기본 구조 <br></h2>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">명령어{s}{condition} Rd, Rn, {Operand2}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="명령어{s}{condition} Rd, Rn, {Operand2}"><div></div></button></div></figure></div>
+<ul>
+<li>s: 실행 결과에 따라 CPSR flag field를 설정</li>
+<li>condition: CPSR flag field에 따라 해당 명령어를 실행, 기본은 AL(ALWAYS)로 어떤 상태이든 실행
+<ul>
+<li>AL 이외에도 EQ, NE, GE, LE, GT, LT 등이 존재</li>
+</ul>
+</li>
+<li>Rd: destination register, 명령어의 실행 결과가 들어감</li>
+<li>Rn: 첫 번째 피연산자, 레지스터</li>
+<li>Operand2: 두 번째 피연산자, 레지스터 / immediate 값 / shift 값</li>
+</ul>
+<h3 id="condition-">Condition <br></h3>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="asm"><code><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">SUBS  r4, r5, r6  </span><span style="--0:#8E8E97">; 명령어 뒤에 s를 붙여 flag field 설정</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">MOVEQ r0, r1      </span><span style="--0:#8E8E97">; r5와 r6이 같다면 실행</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">MOVNE r2, r3      </span><span style="--0:#8E8E97">; r5와 r6이 같지 않다면 실행</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">MOV   r4, r5      </span><span style="--0:#8E8E97">; 무조건 실행 (AL 생략)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="SUBS  r4, r5, r6  ; 명령어 뒤에 s를 붙여 flag field 설정MOVEQ r0, r1      ; r5와 r6이 같다면 실행MOVNE r2, r3      ; r5와 r6이 같지 않다면 실행MOV   r4, r5      ; 무조건 실행 (AL 생략)"><div></div></button></div></figure></div>
+<p>CMP는 s가 없어도 flag field를 설정하므로 아래 코드도 같은 조건으로 동작 <br>
+SUBS는 뺄셈 결과를 r4에 저장하지만, CMP는 결과를 버리고 flag만 설정 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="asm"><code><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">CMP   r5, r6</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">MOVEQ r0, r1</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">MOVNE r2, r3</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="CMP   r5, r6MOVEQ r0, r1MOVNE r2, r3"><div></div></button></div></figure></div>
+<h3 id="operand2-">Operand2 <br></h3>
+<table>
+<thead>
+<tr>
+<th>형태</th>
+<th>예시</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shift</td>
+<td><code>MOV R0, R0, LSL #1</code></td>
+<td>R0을 왼쪽으로 1bit shift하고 R0에 저장</td>
+</tr>
+<tr>
+<td>Immediate</td>
+<td><code>ADD R0, R1, #2</code></td>
+<td>R1에 2를 더하고 R0에 저장</td>
+</tr>
+<tr>
+<td>Register</td>
+<td><code>ADD R0, R1, R2</code></td>
+<td>R1에 R2를 더하고 R0에 저장</td>
+</tr>
+</tbody>
+</table>
+<h2 id="assembly-명령어-">Assembly 명령어 <br></h2>
+<table>
+<thead>
+<tr>
+<th>분류</th>
+<th>명령어</th>
+<th>예시</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>데이터 이동</td>
+<td>MOV</td>
+<td><code>MOV r0, r1</code></td>
+<td>r0 = r1</td>
+</tr>
+<tr>
+<td></td>
+<td>MVN</td>
+<td><code>MVN r0, r1</code></td>
+<td>r0 = ~r1</td>
+</tr>
+<tr>
+<td></td>
+<td>LDR</td>
+<td><code>LDR r0, [r1]</code></td>
+<td>r0 = *r1 (메모리 -&gt; 레지스터)</td>
+</tr>
+<tr>
+<td></td>
+<td>STR</td>
+<td><code>STR r0, [r1]</code></td>
+<td>*r1 = r0 (레지스터 -&gt; 메모리)</td>
+</tr>
+<tr>
+<td>산술 연산</td>
+<td>ADD</td>
+<td><code>ADD r0, r1, r2</code></td>
+<td>r0 = r1 + r2</td>
+</tr>
+<tr>
+<td></td>
+<td>SUB</td>
+<td><code>SUB r0, r1, r2</code></td>
+<td>r0 = r1 - r2</td>
+</tr>
+<tr>
+<td></td>
+<td>MUL</td>
+<td><code>MUL r0, r1, r2</code></td>
+<td>r0 = r1 * r2</td>
+</tr>
+<tr>
+<td>논리 연산</td>
+<td>AND</td>
+<td><code>AND r0, r1, r2</code></td>
+<td>r0 = r1 &amp; r2</td>
+</tr>
+<tr>
+<td></td>
+<td>ORR</td>
+<td><code>ORR r0, r1, r2</code></td>
+<td>r0 = r1 | r2</td>
+</tr>
+<tr>
+<td></td>
+<td>EOR</td>
+<td><code>EOR r0, r1, r2</code></td>
+<td>r0 = r1 ^ r2</td>
+</tr>
+<tr>
+<td></td>
+<td>BIC</td>
+<td><code>BIC r0, r1, r2</code></td>
+<td>r0 = r1 &amp; ~r2 (r2에서 1인 bit를 clear)</td>
+</tr>
+<tr>
+<td>비교</td>
+<td>CMP</td>
+<td><code>CMP r0, r1</code></td>
+<td>r0 - r1의 결과로 flag 설정</td>
+</tr>
+<tr>
+<td></td>
+<td>CMN</td>
+<td><code>CMN r0, r1</code></td>
+<td>r0 + r1의 결과로 flag 설정</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>B</td>
+<td><code>B label</code></td>
+<td>label로 점프</td>
+</tr>
+<tr>
+<td></td>
+<td>BL</td>
+<td><code>BL label</code></td>
+<td>LR에 복귀 주소를 저장하고 점프</td>
+</tr>
+<tr>
+<td></td>
+<td>BX</td>
+<td><code>BX r0</code></td>
+<td>r0의 주소로 점프, LSB에 따라 ARM / Thumb 전환</td>
+</tr>
+<tr>
+<td></td>
+<td>BLX</td>
+<td><code>BLX r0</code></td>
+<td>LR에 복귀 주소를 저장하고 BX와 같이 점프</td>
+</tr>
+<tr>
+<td>스택</td>
+<td>PUSH</td>
+<td><code>PUSH {r4, lr}</code></td>
+<td>레지스터 여러 개를 스택에 저장</td>
+</tr>
+<tr>
+<td></td>
+<td>POP</td>
+<td><code>POP {r4, pc}</code></td>
+<td>스택에서 여러 개를 복구, pc에 넣으면 점프</td>
+</tr>
+<tr>
+<td>시스템 콜</td>
+<td>SVC</td>
+<td><code>SVC #0</code></td>
+<td>r7의 번호로 시스템 콜 호출</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>STR은 다른 명령어와 달리 첫 번째 피연산자가 source, 두 번째가 destination</li>
+<li><code>BLX label</code>처럼 주소를 직접 지정하면 LSB와 관계없이 항상 모드를 전환</li>
+</ul>
+<h2 id="function-prologue--epilogue-">Function Prologue / Epilogue <br></h2>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="asm"><code><div class="ec-line"><div class="code"><span style="--0:#8E8E97">; Prologue</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">push {fp, lr}      </span><span style="--0:#8E8E97">; 이전 fp와 복귀 주소를 스택에 저장 (sp -= 8)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">add  fp, </span><span style="--0:#F0C674">sp</span><span style="--0:#E8E3D4">, #</span><span style="--0:#F0C674">4</span><span style="--0:#E8E3D4">    </span><span style="--0:#8E8E97">; fp가 저장된 LR을 가리키게 설정</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">sub  </span><span style="--0:#F0C674">sp</span><span style="--0:#E8E3D4">, </span><span style="--0:#F0C674">sp</span><span style="--0:#E8E3D4">, #</span><span style="--0:#F0C674">12</span><span style="--0:#E8E3D4">   </span><span style="--0:#8E8E97">; 지역 변수 공간 할당</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">...</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#8E8E97">; Epilogue</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">sub  </span><span style="--0:#F0C674">sp</span><span style="--0:#E8E3D4">, fp, #</span><span style="--0:#F0C674">4</span><span style="--0:#E8E3D4">    </span><span style="--0:#8E8E97">; 지역 변수 공간 정리, sp가 저장된 fp를 가리킴</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">pop  {fp, pc}      </span><span style="--0:#8E8E97">; 이전 fp를 복구하고, 저장된 LR을 pc에 넣어 복귀</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="; Prologuepush {fp, lr}      ; 이전 fp와 복귀 주소를 스택에 저장 (sp -= 8)add  fp, sp, #4    ; fp가 저장된 LR을 가리키게 설정sub  sp, sp, #12   ; 지역 변수 공간 할당...; Epiloguesub  sp, fp, #4    ; 지역 변수 공간 정리, sp가 저장된 fp를 가리킴pop  {fp, pc}      ; 이전 fp를 복구하고, 저장된 LR을 pc에 넣어 복귀"><div></div></button></div></figure></div>
+<h3 id="stack-frame-">Stack Frame <br></h3>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">높은 주소</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|   상위 프레임    |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|    저장된 LR     |  &lt;- fp</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|    저장된 fp     |  &lt;- fp - 4</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|                  |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|    지역 변수     |  12byte</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|                  |  &lt;- sp (fp - 16)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">낮은 주소</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="높은 주소+------------------+|   상위 프레임    |+------------------+|    저장된 LR     |  <- fp+------------------+|    저장된 fp     |  <- fp - 4+------------------+|                  ||    지역 변수     |  12byte|                  |  <- sp (fp - 16)+------------------+낮은 주소"><div></div></button></div></figure></div>
+<ul>
+<li>push는 번호가 낮은 레지스터를 낮은 주소에 저장하므로 fp(r11)가 아래, lr(r14)이 위에 위치</li>
+<li>pop {fp, pc}는 저장된 LR을 LR이 아닌 pc로 바로 꺼내므로 별도의 ret이 필요 없음</li>
+</ul>
+<h3 id="x86-64와-비교-">x86-64와 비교 <br></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>x86-64</th>
+<th>ARM32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>복귀 주소 저장</td>
+<td><code>call</code>이 자동으로 push</td>
+<td><code>push {fp, lr}</code>로 직접 저장</td>
+</tr>
+<tr>
+<td>프레임 설정</td>
+<td><code>push rbp; mov rbp, rsp</code></td>
+<td><code>push {fp, lr}; add fp, sp, #4</code></td>
+</tr>
+<tr>
+<td>정리와 복귀</td>
+<td><code>leave; ret</code></td>
+<td><code>sub sp, fp, #4; pop {fp, pc}</code></td>
+</tr>
+<tr>
+<td>프레임 포인터 위치</td>
+<td>rbp -&gt; 저장된 rbp</td>
+<td>fp -&gt; 저장된 LR</td>
+</tr>
+<tr>
+<td>복귀 주소 위치</td>
+<td>rbp + 8</td>
+<td>fp</td>
+</tr>
+</tbody>
+</table>
+<h3 id="exploitation-">Exploitation <br></h3>
+<ul>
+<li>버퍼가 fp - 16에서 시작하면 저장된 fp까지 12byte, 저장된 LR까지 16byte</li>
+<li>에필로그 가젯 <code>sub sp, fp, #4; pop {fp, pc}</code>는 x86-64의 <code>leave; ret</code>처럼 stack pivot에 사용 가능</li>
+<li>fp를 <code>addr</code>로 조작하고 이 가젯을 실행하면 <code>[addr - 4]</code>가 다음 fp, <code>[addr]</code>이 pc로 들어감</li>
+</ul>
+<h2 id="exploitation-x86-64와의-차이-">Exploitation (x86-64와의 차이) <br></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>x86-64</th>
+<th>ARM32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>복귀 주소</td>
+<td><code>call</code>이 항상 스택에 push</td>
+<td>LR에 저장, non-leaf 함수만 스택에 저장</td>
+</tr>
+<tr>
+<td>함수 인자</td>
+<td>rdi, rsi, rdx, rcx, r8, r9</td>
+<td>r0 ~ r3, 나머지는 스택</td>
+</tr>
+<tr>
+<td>인자 세팅 가젯</td>
+<td><code>pop rdi; ret</code></td>
+<td><code>pop {r0, pc}</code> (드묾), <code>pop {r3, pc}</code> + <code>mov r0, ...; blx r3</code></td>
+</tr>
+<tr>
+<td>가젯의 끝</td>
+<td><code>ret</code></td>
+<td><code>pop {..., pc}</code>, <code>bx lr</code>, <code>blx rN</code></td>
+</tr>
+<tr>
+<td>가젯 정렬</td>
+<td>제한 없음</td>
+<td>ARM 4byte, Thumb 2byte</td>
+</tr>
+<tr>
+<td>시스템 콜</td>
+<td>rax + <code>syscall</code></td>
+<td>r7 + <code>svc #0</code> (execve = 11)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="leaf--non-leaf-함수-">Leaf / Non-leaf 함수 <br></h3>
+<ul>
+<li>leaf 함수: 다른 함수를 호출하지 않는 함수, 보통 LR을 스택에 저장하지 않음</li>
+<li>leaf 함수에서 오버플로우가 발생하면 상위 프레임에 저장된 LR을 덮어야 함</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="asm"><code><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">push {</span><span style="--0:#F0C674">r11</span><span style="--0:#E8E3D4">, lr}   </span><span style="--0:#8E8E97">; non-leaf 함수의 프롤로그, 복귀 주소를 스택에 저장</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">...</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E8E3D4">pop  {</span><span style="--0:#F0C674">r11</span><span style="--0:#E8E3D4">, pc}   </span><span style="--0:#8E8E97">; 저장된 LR을 바로 PC로 복구, x86-64의 leave; ret 역할</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="push {r11, lr}   ; non-leaf 함수의 프롤로그, 복귀 주소를 스택에 저장...pop  {r11, pc}   ; 저장된 LR을 바로 PC로 복구, x86-64의 leave; ret 역할"><div></div></button></div></figure></div>
+<h3 id="thumb-bit-">Thumb bit <br></h3>
+<p><code>pop {pc}</code>, <code>bx</code>, <code>blx</code>로 점프할 때 주소의 LSB로 실행 모드 결정 <br></p>
+<ul>
+<li>LSB = 0: ARM 모드</li>
+<li>LSB = 1: Thumb 모드, Thumb 가젯은 <code>주소 + 1</code>로 전달</li>
+<li>모드가 틀리면 다른 명령어로 해석되어 보통 SIGILL 또는 SIGSEGV 발생</li>
+</ul>
+<h3 id="rop-gadget-">ROP Gadget <br></h3>
+<p>같은 코드도 Thumb으로 해석하면 새로운 가젯이 나오므로 따로 탐색 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">$ ROPgadget --binary ./chall</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">$ ROPgadget --binary ./chall --thumb</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ ROPgadget --binary ./chall$ ROPgadget --binary ./chall --thumb"><div></div></button></div></figure></div>
+<h3 id="shellcode와-cache-">Shellcode와 Cache <br></h3>
+<p>I-cache와 D-cache가 분리되어 있어, 방금 쓴 셸코드 대신 이전 내용이 실행될 수 있음 <br>
+실제 기기에서는 cache flush를 고려해야 하고, QEMU user 모드에서는 보통 재현되지 않음 <br></p>
+<h3 id="arm64aarch64-">ARM64(AArch64) <br></h3>
+<ul>
+<li>인자는 x0 ~ x7, 시스템 콜은 x8 + <code>svc #0</code> (execve = 221)</li>
+<li><code>pop {pc}</code>가 없으므로 <code>ldp x29, x30, [sp], #N; ret</code> 형태의 가젯으로 체인 구성</li>
+<li>x29, x30을 보통 프레임의 가장 낮은 주소에 저장하므로, 지역 버퍼 오버플로우는 현재 함수가 아닌 상위 함수의 x30을 덮음</li>
+<li>PAC(Pointer Authentication): 복귀 주소에 서명하여 변조를 탐지하는 보호기법, 지원하는 기기와 바이너리에서만 적용</li>
+</ul>
+<h2 id="key-takeaways-">Key Takeaways <br></h2>
+<ul>
+<li>ARM의 복귀 주소는 LR에 있고, 스택에 저장된 경우에만 덮을 수 있음</li>
+<li>Thumb 가젯을 사용할 때는 주소에 1을 더해야 함</li>
+<li>ARM32는 <code>pop {..., pc}</code>, ARM64는 <code>ldp x29, x30</code> + <code>ret</code>으로 ROP 체인 구성</li>
+</ul>
+<hr>
+<p>원문: <a href="https://github.com/danielcho02/pwnable_lab/blob/HEAD/hardware/arm/README.md">pwnable_lab/hardware/arm/README.md</a></p>
+</div><div class="xrefs" data-pagefind-ignore data-astro-cid-g5songws><a href="#toc-title" class="jump" data-jump data-astro-cid-g5songws>↑ 목차</a><nav aria-label="같은 분류의 글" data-astro-cid-g5songws><a rel="prev" href="/notes/heap-overflow/" data-astro-cid-g5songws>← 이전 글　Heap Overflow</a><a rel="next" href="/notes/android/" data-astro-cid-g5songws>다음 글 →　Android Architecture</a></nav></div></article></main><footer><details class="keys" data-keys hidden data-astro-cid-aiqoecje><summary data-astro-cid-aiqoecje>키보드 단축키 [?]</summary><p data-astro-cid-aiqoecje><kbd data-astro-cid-aiqoecje>/</kbd> 검색 · <kbd data-astro-cid-aiqoecje>Esc</kbd> 검색창에서 나가기 · <kbd data-astro-cid-aiqoecje>g h</kbd> 홈</p><p data-astro-cid-aiqoecje><kbd data-astro-cid-aiqoecje>Alt + 1~6</kbd> 또는 <kbd data-astro-cid-aiqoecje>g 1~6</kbd> 상단 메뉴 이동</p><label data-astro-cid-aiqoecje><input type="checkbox" checked data-astro-cid-aiqoecje> 단축키 사용</label></details><script>
+  (() => {
+    const help = document.querySelector('[data-keys]');
+    const toggle = help.querySelector('input');
+    const pref = 'kirin:shortcuts';
+    help.hidden = false;
+    try {
+      toggle.checked = localStorage.getItem(pref) !== 'off';
+    } catch { /* Storage can be disabled. */ }
+    toggle.addEventListener('change', () => {
+      try {
+        localStorage.setItem(pref, toggle.checked ? 'on' : 'off');
+      } catch { /* Keep the setting for this page. */ }
+    });
+
+    let prefixUntil = 0;
+    document.addEventListener('keydown', (e) => {
+      if (!toggle.checked || e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey) return;
+      const target = e.target;
+      const prefixed = performance.now() < prefixUntil;
+      prefixUntil = 0;
+      if (target.matches('input[type=search]') && e.key === 'Escape') {
+        e.preventDefault();
+        target.blur();
+        return;
+      }
+      if (target.isContentEditable || target.closest('input,textarea,select,button,pre,code,[role=textbox]')) return;
+      const menu = document.querySelectorAll('.site-header nav a');
+      if ((e.altKey || prefixed) && !e.shiftKey && /^Digit[1-6]$/.test(e.code)) {
+        e.preventDefault();
+        menu[Number(e.code.slice(-1)) - 1]?.click();
+      } else if (!e.altKey && e.key === '?') {
+        e.preventDefault();
+        help.open = !help.open;
+        help.querySelector('summary').focus();
+      } else if (!e.altKey && !e.shiftKey) {
+        if (e.key === '/') {
+          e.preventDefault();
+          const input = document.querySelector('input[type=search]');
+          if (input) input.focus();
+          else document.querySelector('.site-header a[href="/search/"]').click();
+        } else if (e.key === 'g') {
+          prefixUntil = performance.now() + 1000;
+        } else if (prefixed && e.key === 'h') {
+          document.querySelector('.site-header .brand').click();
+        }
+      }
+    });
+  })();
+</script></footer></div></body></html>

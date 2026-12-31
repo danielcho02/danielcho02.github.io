@@ -1,0 +1,1165 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0e0e10"><link rel="icon" type="image/png" href="/favicon.png"><link rel="preload" href="/_astro/ibm-plex-mono-latin-400-normal.DMJ8VG8y.woff2" as="font" type="font/woff2" crossorigin="anonymous"><meta name="description" content="Google이 주도하는 모바일용 오픈소스 운영체제 프로젝트, 누구나 소스를 받아 자신의 기기에 맞게 수정 가능 <br> Android는 Linux Kernel을 기반으로 하고, 모바일 환경에 필요한 기능을 추가하여 사용 <br> 다른 프로세스의 메소드를 호출할 수 있게 해주는…"><link rel="alternate" type="application/rss+xml" title="kirin" href="/rss.xml"><link rel="sitemap" href="/sitemap.xml"><title>Android Architecture | kirin</title><style>.ls[data-astro-cid-i36apd2x]{font-family:var(--font-mono);font-size:var(--text-sm);margin:0;padding:0;list-style:none}li[data-astro-cid-i36apd2x]{gap:var(--space-4);padding:var(--space-1) var(--space-3);border-left:2px solid #0000;grid-template-columns:10ch 10ch 9ch minmax(0,1fr) auto;align-items:baseline;display:grid}.no-kind[data-astro-cid-i36apd2x] li[data-astro-cid-i36apd2x]{grid-template-columns:10ch 10ch minmax(0,1fr) auto}li[data-astro-cid-i36apd2x]:hover,li[data-astro-cid-i36apd2x]:focus-within{background:var(--panel);border-left-color:var(--gold)}.perm[data-astro-cid-i36apd2x],time[data-astro-cid-i36apd2x]{color:var(--muted)}.locked[data-astro-cid-i36apd2x] .perm[data-astro-cid-i36apd2x]{color:var(--vermilion)}.kind[data-astro-cid-i36apd2x]{color:var(--celadon)}a[data-astro-cid-i36apd2x]{font-family:var(--font-sans);font-size:var(--text-base);color:var(--ink);text-decoration:none}a[data-astro-cid-i36apd2x]:hover{color:var(--gold);text-decoration:underline}.lock[data-astro-cid-i36apd2x]{margin-left:var(--space-2);font-size:var(--text-xs);color:var(--vermilion)}.tags[data-astro-cid-i36apd2x]{color:var(--muted);text-align:right}.empty[data-astro-cid-i36apd2x]{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--muted)}@media (width<=48rem){li[data-astro-cid-i36apd2x],.no-kind[data-astro-cid-i36apd2x] li[data-astro-cid-i36apd2x]{gap:0 var(--space-3);grid-template-columns:auto auto 1fr}.perm[data-astro-cid-i36apd2x]{display:none}a[data-astro-cid-i36apd2x]{grid-column:1/-1}.tags[data-astro-cid-i36apd2x]{text-align:left;grid-column:1/-1}}
+</style><link rel="stylesheet" href="/_astro/_..FC9b0ucU.css"><link rel="stylesheet" href="/_astro/Base.CRMqrcRw.css"><link rel="preload" as="font" type="font/woff2" href="/_astro/plex-kr-400.03247edb7248.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/_astro/plex-kr-600.9a37210416ba.woff2" crossorigin><style>@font-face{font-family:"Plex KR Subset";font-weight:400;font-display:block;src:url("/_astro/plex-kr-400.03247edb7248.woff2") format("woff2")}@font-face{font-family:"Plex KR Subset";font-weight:600;font-display:block;src:url("/_astro/plex-kr-600.9a37210416ba.woff2") format("woff2")}</style></head><body><a class="sr-only" href="#main">본문으로 건너뛰기</a><div class="page"><header class="site-header" data-astro-cid-nen7h5rs><a class="brand" href="/" aria-label="kirin 홈" data-astro-cid-nen7h5rs><span class="who" data-astro-cid-nen7h5rs>kirin@pwnlab</span>:<span class="where" data-astro-cid-nen7h5rs>~/notes/android</span>$</a><nav aria-label="주요 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-astro-cid-nen7h5rs><a href="/writeups/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>1:</span>Writeups</a></li><li data-astro-cid-nen7h5rs><a href="/cve/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>2:</span>CVE</a></li><li data-astro-cid-nen7h5rs><a href="/notes/" aria-current="page" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>3:</span>Notes</a></li><li data-astro-cid-nen7h5rs><a href="/projects/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>4:</span>Projects</a></li><li data-astro-cid-nen7h5rs><a href="/search/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>5:</span>Search</a></li><li data-astro-cid-nen7h5rs><a href="/about/" data-astro-cid-nen7h5rs><span class="idx" aria-hidden="true" data-astro-cid-nen7h5rs>6:</span>About</a></li></ul></nav></header><main id="main"><article class="post" data-pagefind-body data-astro-cid-g5songws><header data-astro-cid-g5songws><div data-pagefind-ignore data-astro-cid-g5songws><p class="prompt"><span class="who">kirin@pwnlab</span>:<span class="where">~/notes</span><span class="sigil">$</span>cat android.md</p></div><h1 data-astro-cid-g5songws>Android Architecture</h1><p class="kind" data-pagefind-ignore data-astro-cid-g5songws><a href="/notes/" data-pagefind-filter="kind" data-astro-cid-g5songws>Notes</a></p><dl class="meta" data-astro-cid-g5songws><div data-pagefind-ignore data-astro-cid-g5songws><dt data-pagefind-ignore data-astro-cid-g5songws>date</dt><dd data-astro-cid-g5songws>2026-12-31</dd></div></dl></header><aside class="toc" data-pagefind-ignore data-astro-cid-g5songws><nav class="toc" aria-labelledby="toc-title" data-toc data-astro-cid-7k3pnqyz><details data-toc-details data-astro-cid-7k3pnqyz><summary data-astro-cid-7k3pnqyz><p class="prompt" id="toc-title"><span class="who">kirin@pwnlab</span>:<span class="where">~/notes</span><span class="sigil">$</span>grep -n &#39;^#&#39; android.md<span class="sr-only" data-astro-cid-7k3pnqyz>목차</span></p><span class="count" data-astro-cid-7k3pnqyz>(62)</span></summary><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#aosp-android-open-source-project-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>  7</span><span class="t" data-astro-cid-7k3pnqyz>AOSP (Android Open Source Project) </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#architecture-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 16</span><span class="t" data-astro-cid-7k3pnqyz>Architecture </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#linux-kernel-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 41</span><span class="t" data-astro-cid-7k3pnqyz>Linux Kernel </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#binder-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 44</span><span class="t" data-astro-cid-7k3pnqyz>Binder </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#ashmem-android-shared-memory-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 52</span><span class="t" data-astro-cid-7k3pnqyz>Ashmem (Android Shared Memory) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#pmem-process-memory-allocator-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 57</span><span class="t" data-astro-cid-7k3pnqyz>Pmem (Process Memory Allocator) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#logger-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 62</span><span class="t" data-astro-cid-7k3pnqyz>Logger </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#android-runtime-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 66</span><span class="t" data-astro-cid-7k3pnqyz>Android Runtime </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#jvm-vs-dalvik-vm-vs-art-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 76</span><span class="t" data-astro-cid-7k3pnqyz>JVM vs Dalvik VM vs ART </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#jit-vs-aot-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 85</span><span class="t" data-astro-cid-7k3pnqyz>JIT vs AOT </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#native-libraries-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz> 96</span><span class="t" data-astro-cid-7k3pnqyz>Native Libraries </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#ndk-native-development-kit-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>100</span><span class="t" data-astro-cid-7k3pnqyz>NDK (Native Development Kit) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#jni-java-native-interface-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>103</span><span class="t" data-astro-cid-7k3pnqyz>JNI (Java Native Interface) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#ndk와-jni의-관계-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>112</span><span class="t" data-astro-cid-7k3pnqyz>NDK와 JNI의 관계 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#보안에서-중요한-이유-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>120</span><span class="t" data-astro-cid-7k3pnqyz>보안에서 중요한 이유 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#android-framework-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>124</span><span class="t" data-astro-cid-7k3pnqyz>Android Framework </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#보안에서-중요한-이유--1" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>137</span><span class="t" data-astro-cid-7k3pnqyz>보안에서 중요한 이유 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#boot-process-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>141</span><span class="t" data-astro-cid-7k3pnqyz>Boot Process </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#1-power-on--boot-rom-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>168</span><span class="t" data-astro-cid-7k3pnqyz>1. Power On / Boot ROM </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#2-boot-loader-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>173</span><span class="t" data-astro-cid-7k3pnqyz>2. Boot Loader </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#3-kernel-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>179</span><span class="t" data-astro-cid-7k3pnqyz>3. Kernel </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#4-init-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>183</span><span class="t" data-astro-cid-7k3pnqyz>4. init </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#5-zygote-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>189</span><span class="t" data-astro-cid-7k3pnqyz>5. Zygote </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#6-system-server-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>201</span><span class="t" data-astro-cid-7k3pnqyz>6. System Server </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#보안에서-중요한-이유--2" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>207</span><span class="t" data-astro-cid-7k3pnqyz>보안에서 중요한 이유 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#rooting-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>214</span><span class="t" data-astro-cid-7k3pnqyz>Rooting </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#boot-loader-lock--unlock-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>224</span><span class="t" data-astro-cid-7k3pnqyz>Boot Loader Lock / Unlock </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#fastboot와-odin-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>234</span><span class="t" data-astro-cid-7k3pnqyz>Fastboot와 Odin </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#recovery와-twrp-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>246</span><span class="t" data-astro-cid-7k3pnqyz>Recovery와 TWRP </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#custom-rom-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>257</span><span class="t" data-astro-cid-7k3pnqyz>Custom ROM </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#su-binary-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>262</span><span class="t" data-astro-cid-7k3pnqyz>su binary </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#supersu와-magisk-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>273</span><span class="t" data-astro-cid-7k3pnqyz>SuperSU와 Magisk </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#보안에서-중요한-이유--3" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>281</span><span class="t" data-astro-cid-7k3pnqyz>보안에서 중요한 이유 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#build-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>286</span><span class="t" data-astro-cid-7k3pnqyz>Build </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#dex-dalvik-executable-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>297</span><span class="t" data-astro-cid-7k3pnqyz>DEX (Dalvik Executable) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#smali-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>303</span><span class="t" data-astro-cid-7k3pnqyz>Smali </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#sandbox-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>321</span><span class="t" data-astro-cid-7k3pnqyz>Sandbox </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#code-signing-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>348</span><span class="t" data-astro-cid-7k3pnqyz>Code Signing </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#서명이-보장하는-것-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>362</span><span class="t" data-astro-cid-7k3pnqyz>서명이 보장하는 것 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#서명이-보장하지-않는-것-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>367</span><span class="t" data-astro-cid-7k3pnqyz>서명이 보장하지 않는 것 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#개인키가-유출되면-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>371</span><span class="t" data-astro-cid-7k3pnqyz>개인키가 유출되면 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#keystore-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>375</span><span class="t" data-astro-cid-7k3pnqyz>KeyStore </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#android-keystore의-동작-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>387</span><span class="t" data-astro-cid-7k3pnqyz>Android Keystore의 동작 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#보안에서-중요한-이유--4" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>403</span><span class="t" data-astro-cid-7k3pnqyz>보안에서 중요한 이유 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#apk-android-package-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>407</span><span class="t" data-astro-cid-7k3pnqyz>APK (Android Package) </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#res와-assets의-차이-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>434</span><span class="t" data-astro-cid-7k3pnqyz>res와 assets의 차이 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#보안에서-중요한-이유--5" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>442</span><span class="t" data-astro-cid-7k3pnqyz>보안에서 중요한 이유 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#androidmanifestxml-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>449</span><span class="t" data-astro-cid-7k3pnqyz>AndroidManifest.xml </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#exported-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>460</span><span class="t" data-astro-cid-7k3pnqyz>exported </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#공유-uid-shareduserid-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>466</span><span class="t" data-astro-cid-7k3pnqyz>공유 UID (sharedUserId) </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#application-components-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>472</span><span class="t" data-astro-cid-7k3pnqyz>Application Components </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#intent-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>482</span><span class="t" data-astro-cid-7k3pnqyz>Intent </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#activity-생명주기-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>489</span><span class="t" data-astro-cid-7k3pnqyz>Activity 생명주기 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#service-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>512</span><span class="t" data-astro-cid-7k3pnqyz>Service </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#broadcast-receiver-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>518</span><span class="t" data-astro-cid-7k3pnqyz>Broadcast Receiver </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#content-provider-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>523</span><span class="t" data-astro-cid-7k3pnqyz>Content Provider </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#보안에서-중요한-이유--6" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>533</span><span class="t" data-astro-cid-7k3pnqyz>보안에서 중요한 이유 </span></a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#manifest-분석-체크리스트-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>545</span><span class="t" data-astro-cid-7k3pnqyz>Manifest 분석 체크리스트 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#application-속성-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>557</span><span class="t" data-astro-cid-7k3pnqyz>Application 속성 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#permission-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>568</span><span class="t" data-astro-cid-7k3pnqyz>Permission </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#구성-요소별-확인할-내용-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>577</span><span class="t" data-astro-cid-7k3pnqyz>구성 요소별 확인할 내용 </span></a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#분석-흐름-" data-astro-cid-7k3pnqyz><span class="ln" aria-hidden="true" data-astro-cid-7k3pnqyz>590</span><span class="t" data-astro-cid-7k3pnqyz>분석 흐름 </span></a></li></ol></details></nav><script>
+  // is:inline keeps this in the page, so on protected posts it is encrypted with it
+  // instead of becoming a separate unencrypted /_astro/*.js file.
+  // Runs after parsing: the headings come after this script and the page height must be final.
+  // (Protected posts are written in by staticrypt after load, so also handle an already-parsed document.)
+  const init = () => {
+    const nav = document.querySelector('[data-toc]');
+    if (!nav) return;
+    // The desktop column is always open; on mobile the list starts collapsed.
+    const details = nav.querySelector('[data-toc-details]');
+    const desktop = matchMedia('(min-width: 64rem)');
+    const sync = () => (details.open = desktop.matches);
+    desktop.addEventListener('change', sync);
+    sync();
+
+    // Mark the last heading that has scrolled past the top of the viewport.
+    const links = [...nav.querySelectorAll('a[href^="#"]')];
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const jump = document.querySelector('[data-jump]');
+    // Keep long mobile posts navigable without covering the text with a floating control.
+    targets.slice(1).forEach((heading) => {
+      if (!heading || heading.tagName !== 'H2' || !jump) return;
+      const shortcut = jump.cloneNode(true);
+      shortcut.setAttribute('data-pagefind-ignore', '');
+      heading.after(shortcut);
+    });
+    document.addEventListener('click', (event) => {
+      if (desktop.matches) return;
+      if (event.target.closest('[data-jump]')) {
+        event.preventDefault();
+        details.open = true;
+        details.querySelector('summary').focus({ preventScroll: true });
+        nav.scrollIntoView({ block: 'start' });
+      } else if (event.target.closest('[data-toc] a')) {
+        details.open = false;
+      }
+    });
+    const TOP = 120;
+    const list = nav.querySelector('ol');
+    let queued = false;
+    let current = -1;
+    const update = () => {
+      queued = false;
+      let active = 0;
+      targets.forEach((el, i) => {
+        if (el && el.getBoundingClientRect().top <= TOP) active = i;
+      });
+      // The post can end above the related posts and keyboard help.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) active = targets.length - 1;
+      links.forEach((a, i) => (i === active ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+      if (active === current) return;
+      current = active;
+      // Keep the current heading visible in a long list; scrollIntoView would also move the page.
+      const box = list.getBoundingClientRect();
+      const item = links[active].getBoundingClientRect();
+      if (item.top < box.top || item.bottom > box.bottom) list.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+    };
+    addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    update();
+  };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', init);
+  else init();
+</script></aside><div class="body" data-astro-cid-g5songws><h2 id="aosp-android-open-source-project-">AOSP (Android Open Source Project) <br></h2>
+<p>Google이 주도하는 모바일용 오픈소스 운영체제 프로젝트, 누구나 소스를 받아 자신의 기기에 맞게 수정 가능 <br></p>
+<table>
+<thead>
+<tr>
+<th>분류</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인터페이스 및 아키텍처</td>
+<td>커널부터 HAL, 시스템 구성요소까지의 구조</td>
+</tr>
+<tr>
+<td>Android 보안</td>
+<td>보안 기능의 동작 방식과 구현</td>
+</tr>
+<tr>
+<td>호환 기기 설계</td>
+<td>다른 Android 기기와 같은 환경을 제공하기 위한 기준</td>
+</tr>
+</tbody>
+</table>
+<h2 id="architecture-">Architecture <br></h2>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.t2nri.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+--------------------------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|             Applications             |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+--------------------------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|          Android Framework           |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+---------------------+----------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|  Native Libraries   |  Runtime(ART)  |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+---------------------+----------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|                 HAL                  |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+--------------------------------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|             Linux Kernel             |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+--------------------------------------+</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="+--------------------------------------+|             Applications             |+--------------------------------------+|          Android Framework           |+---------------------+----------------+|  Native Libraries   |  Runtime(ART)  |+---------------------+----------------+|                 HAL                  |+--------------------------------------+|             Linux Kernel             |+--------------------------------------+"><div></div></button></div></figure></div>
+<table>
+<thead>
+<tr>
+<th>계층</th>
+<th>역할</th>
+<th>예시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Applications</td>
+<td>기본 앱과 사용자가 설치한 앱</td>
+<td>Browser, Camera, Dialer</td>
+</tr>
+<tr>
+<td>Android Framework</td>
+<td>앱을 만들 때 사용하는 API</td>
+<td>Activity Manager, Content Provider</td>
+</tr>
+<tr>
+<td>Native Libraries</td>
+<td>C/C++로 작성된 라이브러리</td>
+<td>libc, SSL, SQLite</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>앱의 바이트코드를 기계어로 변환하여 실행</td>
+<td>ART, Core Libraries</td>
+</tr>
+<tr>
+<td>HAL</td>
+<td>제조사가 구현하는 하드웨어 표준 인터페이스</td>
+<td>Audio, Camera, Sensors</td>
+</tr>
+<tr>
+<td>Linux Kernel</td>
+<td>하드웨어와 직접 통신하는 최하위 계층</td>
+<td>Binder, USB / Wi-Fi 드라이버</td>
+</tr>
+</tbody>
+</table>
+<h2 id="linux-kernel-">Linux Kernel <br></h2>
+<p>Android는 Linux Kernel을 기반으로 하고, 모바일 환경에 필요한 기능을 추가하여 사용 <br></p>
+<h3 id="binder-">Binder <br></h3>
+<p>다른 프로세스의 메소드를 호출할 수 있게 해주는 Android 전용 IPC / RPC 메커니즘 <br></p>
+<ul>
+<li>앱은 서로 다른 프로세스에서 실행되므로, 커널의 Binder 드라이버가 요청을 대신 전달</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">앱 (client) -&gt; /dev/binder (커널) -&gt; 시스템 서비스 (server)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="앱 (client) -> /dev/binder (커널) -> 시스템 서비스 (server)"><div></div></button></div></figure></div>
+<h3 id="ashmem-android-shared-memory-">Ashmem (Android Shared Memory) <br></h3>
+<p>여러 프로세스가 같은 메모리를 함께 사용할 수 있게 해주는 공유 메모리 <br></p>
+<ul>
+<li>이름이 아닌 fd로 공유, Binder로 fd를 전달하면 상대도 같은 메모리를 매핑</li>
+<li>현재는 Linux 표준인 memfd로 전환 중</li>
+</ul>
+<h3 id="pmem-process-memory-allocator-">Pmem (Process Memory Allocator) <br></h3>
+<p>GPU, DSP 등의 하드웨어와 공유할, 물리적으로 연속된 큰 메모리를 할당 <br></p>
+<ul>
+<li>Ashmem은 가상 메모리, Pmem은 물리적으로 연속된 메모리를 사용</li>
+<li>현재는 ION을 거쳐 DMA-BUF heaps로 대체</li>
+</ul>
+<h3 id="logger-">Logger <br></h3>
+<p><code>logcat</code> 명령어로 확인하는 로그를 저장하는 커널 드라이버 <br></p>
+<ul>
+<li>Android 5.0부터는 커널 대신 유저 공간의 logd가 담당</li>
+</ul>
+<h2 id="android-runtime-">Android Runtime <br></h2>
+<p>Android 앱은 Java / Kotlin으로 작성하지만, JVM 대신 모바일 환경에 맞게 만든 Dalvik VM과 ART에서 실행 <br></p>
+<ul>
+<li>앱마다 별도의 프로세스와 런타임 인스턴스를 가지므로, 한 앱이 종료되어도 다른 앱에 영향을 주지 않음</li>
+<li>GC(Garbage Collector)가 사용하지 않는 객체의 메모리를 자동으로 회수</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">JVM     : .java -&gt; .class (Java bytecode) -&gt; JVM</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">Android : .java -&gt; .class -&gt; .dex (Dalvik bytecode) -&gt; Dalvik VM / ART</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="JVM     : .java -> .class (Java bytecode) -> JVMAndroid : .java -> .class -> .dex (Dalvik bytecode) -> Dalvik VM / ART"><div></div></button></div></figure></div>
+<h3 id="jvm-vs-dalvik-vm-vs-art-">JVM vs Dalvik VM vs ART <br></h3>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>JVM</th>
+<th>Dalvik VM</th>
+<th>ART</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>실행 파일</td>
+<td>.class</td>
+<td>.dex</td>
+<td>.dex</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>스택 기반</td>
+<td>레지스터 기반</td>
+<td>Dalvik과 같은 DEX bytecode 사용</td>
+</tr>
+<tr>
+<td>컴파일</td>
+<td>구현에 따라 다름 (주로 JIT)</td>
+<td>JIT (Android 2.2부터)</td>
+<td>AOT + JIT</td>
+</tr>
+<tr>
+<td>Android 사용 시기</td>
+<td>사용 안 함</td>
+<td>Android 4.4까지 기본</td>
+<td>Android 5.0부터 기본</td>
+</tr>
+</tbody>
+</table>
+<h3 id="jit-vs-aot-">JIT vs AOT <br></h3>
+<p>둘 다 bytecode를 기계어로 변환하며, 변환하는 시점이 다름 <br></p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>JIT (Just In Time)</th>
+<th>AOT (Ahead Of Time)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>변환 시점</td>
+<td>앱 실행 중, 자주 쓰는 코드를 변환</td>
+<td>앱 실행 전 (설치 시 등), <code>dex2oat</code>가 변환</td>
+</tr>
+<tr>
+<td>장점</td>
+<td>설치가 빠르고 저장 공간을 적게 사용</td>
+<td>실행 중 변환 부담이 적어 실행이 빠름</td>
+</tr>
+<tr>
+<td>단점</td>
+<td>실행 중 CPU, RAM 사용량 증가</td>
+<td>설치가 오래 걸리고 저장 공간을 더 사용</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Android 7.0부터 ART는 둘을 함께 사용, JIT로 실행하며 자주 쓰는 코드를 기록(profile)하고 이후 그 부분을 AOT로 컴파일</li>
+</ul>
+<h2 id="native-libraries-">Native Libraries <br></h2>
+<p>ART, HAL 등 Android의 핵심 구성 요소는 C/C++로 작성된 네이티브 코드로 만들어짐 <br></p>
+<ul>
+<li>앱도 C/C++ 코드를 <code>.so</code> 파일(ELF 공유 라이브러리)로 포함할 수 있음</li>
+</ul>
+<h3 id="ndk-native-development-kit-">NDK (Native Development Kit) <br></h3>
+<p>C/C++ 코드를 Android에서 사용할 수 있는 라이브러리(<code>.so</code>)나 실행 파일로 빌드해주는 도구 <br></p>
+<h3 id="jni-java-native-interface-">JNI (Java Native Interface) <br></h3>
+<p>Java 코드와 C/C++ 코드가 서로 호출할 수 있게 해주는 인터페이스 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">Java Layer (.dex)  &lt;-- JNI --&gt;  C/C++ Layer (.so)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="Java Layer (.dex)  <-- JNI -->  C/C++ Layer (.so)"><div></div></button></div></figure></div>
+<ul>
+<li>Java에서 <code>native</code>로 함수를 선언하면, 로드한 <code>.so</code>에서 대응하는 함수를 찾아 연결</li>
+</ul>
+<h3 id="ndk와-jni의-관계-">NDK와 JNI의 관계 <br></h3>
+<p>NDK는 <code>.so</code>를 만드는 도구, JNI는 만들어진 <code>.so</code>를 Java와 연결하는 규칙 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">[빌드] C/C++ 코드 -- NDK --&gt; .so</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">[실행] Java 코드 &lt;-- JNI --&gt; .so</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="[빌드] C/C++ 코드 -- NDK --> .so[실행] Java 코드 <-- JNI --> .so"><div></div></button></div></figure></div>
+<h3 id="보안에서-중요한-이유-">보안에서 중요한 이유 <br></h3>
+<ul>
+<li>루팅 탐지, 암호화, 키 검증 등의 로직을 <code>.so</code>에 숨기는 경우가 많아 리버싱 대상이 됨</li>
+<li>C/C++ 코드이므로 BOF, UAF 등의 메모리 취약점이 발생할 수 있음</li>
+</ul>
+<h2 id="android-framework-">Android Framework <br></h2>
+<p>앱이 시스템 기능을 사용할 때 호출하는 Java API 모음 (Java API Framework) <br></p>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity Manager</td>
+<td>앱의 생명주기와 화면(Activity) 전환을 관리</td>
+</tr>
+<tr>
+<td>Content Providers</td>
+<td>앱끼리 데이터를 공유하는 통로 (연락처 등)</td>
+</tr>
+<tr>
+<td>View System</td>
+<td>버튼, 텍스트, 목록 등 화면 UI를 구성</td>
+</tr>
+<tr>
+<td>Resource Manager</td>
+<td>문자열, 이미지, 레이아웃 등 코드가 아닌 자원을 관리</td>
+</tr>
+<tr>
+<td>Notification Manager</td>
+<td>상태 표시줄에 알림을 표시</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>앱이 Activity Manager 등에 요청하면, Binder를 통해 시스템 프로세스로 전달</li>
+</ul>
+<h3 id="보안에서-중요한-이유--1">보안에서 중요한 이유 <br></h3>
+<ul>
+<li>Activity: 외부에 공개(exported)되고 접근 제한이 없으면, 다른 앱이 인증 화면을 건너뛰고 내부 화면을 열 수 있음</li>
+<li>Content Provider: 권한 설정이 잘못되면 데이터가 노출되고, 구현에 따라 SQL Injection, Path Traversal이 발생할 수 있음</li>
+</ul>
+<h2 id="boot-process-">Boot Process <br></h2>
+<p>전원을 켠 뒤 홈 화면이 나올 때까지, 각 단계가 다음 단계를 준비하고 실행하는 과정 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">Power On -&gt; Boot ROM -&gt; Boot Loader -&gt; Kernel</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                         </span></span><span style="--0:#e8e3d4">|</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                         </span></span><span style="--0:#e8e3d4">v</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                   </span></span><span style="--0:#e8e3d4">init (PID 1)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                         </span></span><span style="--0:#e8e3d4">|</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                         </span></span><span style="--0:#e8e3d4">+-- Native 데몬 (servicemanager, logd 등)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                         </span></span><span style="--0:#e8e3d4">|</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                         </span></span><span style="--0:#e8e3d4">+-- Zygote</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                               </span></span><span style="--0:#e8e3d4">|</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                               </span></span><span style="--0:#e8e3d4">+-- System Server</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                               </span></span><span style="--0:#e8e3d4">|</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                               </span></span><span style="--0:#e8e3d4">+-- 앱 (Launcher 등)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="Power On -> Boot ROM -> Boot Loader -> Kernel                                         |                                         v                                   init (PID 1)                                         |                                         +-- Native 데몬 (servicemanager, logd 등)                                         |                                         +-- Zygote                                               |                                               +-- System Server                                               |                                               +-- 앱 (Launcher 등)"><div></div></button></div></figure></div>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>실행 위치</th>
+<th>핵심 역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boot ROM</td>
+<td>하드웨어 (SoC)</td>
+<td>Boot Loader를 RAM에 로드</td>
+</tr>
+<tr>
+<td>Boot Loader</td>
+<td>커널 실행 전</td>
+<td>메모리 초기화, 이미지 검증, 커널 로드</td>
+</tr>
+<tr>
+<td>Kernel</td>
+<td>커널 공간</td>
+<td>하드웨어와 드라이버 초기화, init 실행</td>
+</tr>
+<tr>
+<td>init</td>
+<td>유저 공간 (네이티브)</td>
+<td>파일 시스템 마운트, <code>init.rc</code> 실행</td>
+</tr>
+<tr>
+<td>Zygote</td>
+<td>유저 공간 (ART)</td>
+<td>ART 초기화, 앱 프로세스의 부모</td>
+</tr>
+<tr>
+<td>System Server</td>
+<td>유저 공간 (ART)</td>
+<td>Android 시스템 서비스 실행</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1-power-on--boot-rom-">1. Power On / Boot ROM <br></h3>
+<p>전원이 공급되면 CPU가 칩 내부의 Boot ROM 코드를 가장 먼저 실행 <br></p>
+<ul>
+<li>저장 장치에서 Boot Loader를 찾아 RAM에 로드</li>
+<li>제조 시 기록되어 수정할 수 없으므로, 부팅 과정에서 신뢰의 시작점(Root of Trust) 역할을 함</li>
+</ul>
+<h3 id="2-boot-loader-">2. Boot Loader <br></h3>
+<p>커널을 실행할 수 있는 상태로 준비하는, 제조사가 만든 프로그램 <br></p>
+<ul>
+<li>메모리를 초기화하고, 부팅 이미지가 변조되지 않았는지 검증 (Verified Boot)</li>
+<li>일반 부팅인지 Recovery 모드인지 결정</li>
+<li>커널과 ramdisk(부팅 초기에 사용하는 임시 파일 시스템)를 RAM에 로드한 뒤 커널 실행</li>
+</ul>
+<h3 id="3-kernel-">3. Kernel <br></h3>
+<p>인터럽트, 메모리 보호, 스케줄링을 설정하고 드라이버를 초기화 <br></p>
+<ul>
+<li>준비가 끝나면 첫 번째 유저 공간 프로세스인 init을 실행</li>
+</ul>
+<h3 id="4-init-">4. init <br></h3>
+<p>PID 1번 프로세스, 유저 공간에서 실행되는 모든 프로세스의 조상 <br></p>
+<ul>
+<li>First stage: <code>/dev</code>, <code>/proc</code>, <code>/sys</code>와 부팅에 필요한 파티션을 마운트</li>
+<li>SELinux setup: SELinux 정책을 로드</li>
+<li>Second stage: <code>init.rc</code> 스크립트를 해석하여 데몬과 Zygote를 실행</li>
+</ul>
+<h3 id="5-zygote-">5. Zygote <br></h3>
+<p>모든 앱 프로세스의 부모가 되는 프로세스 <br></p>
+<ul>
+<li>ART를 초기화하고, 앱이 공통으로 사용하는 클래스와 리소스를 미리 로드(preload)</li>
+<li>앱을 실행할 때마다 처음부터 준비하지 않고, 자신을 <code>fork()</code>하여 앱 프로세스를 생성</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">앱 실행 요청 -&gt; System Server -&gt; (Unix domain socket) -&gt; Zygote -&gt; fork() -&gt; 앱 프로세스</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="앱 실행 요청 -> System Server -> (Unix domain socket) -> Zygote -> fork() -> 앱 프로세스"><div></div></button></div></figure></div>
+<ul>
+<li>실행이 빠른 이유: ART와 공통 클래스가 이미 준비된 상태로 복제</li>
+<li>메모리를 아끼는 이유: Copy-on-Write로 부모의 메모리를 공유하고, 수정한 페이지만 복사</li>
+</ul>
+<h3 id="6-system-server-">6. System Server <br></h3>
+<p>Zygote가 처음으로 <code>fork()</code>하는 프로세스, Android의 핵심 서비스를 실행 <br></p>
+<ul>
+<li>Activity Manager, Package Manager, Window Manager 등의 서비스를 시작</li>
+<li>각 서비스를 servicemanager에 등록하여, 앱이 Binder로 찾아 호출할 수 있게 함</li>
+<li>준비가 끝나면 Activity Manager가 Launcher(홈 화면)를 실행하고 부팅 완료</li>
+</ul>
+<h3 id="보안에서-중요한-이유--2">보안에서 중요한 이유 <br></h3>
+<ul>
+<li>Verified Boot: 각 단계가 다음 단계를 검증하는 신뢰 사슬(Chain of Trust), 앞 단계가 뚫리면 이후 단계를 모두 신뢰할 수 없음</li>
+<li>Boot Loader Unlock: 직접 수정한 이미지로 부팅할 수 있어 루팅에 주로 사용, 잠금 해제 시 사용자 데이터는 초기화됨</li>
+<li>init: root 권한으로 실행되므로, <code>init.rc</code>나 init이 실행하는 서비스를 변조하면 높은 권한을 얻을 수 있음</li>
+<li>Zygote: 모든 앱의 부모이므로 Zygote에 코드를 주입하면 모든 앱에 영향을 줄 수 있음 (Xposed, Zygisk의 원리)</li>
+<li>ASLR: 앱은 Zygote의 메모리 배치를 물려받으므로, 공통 라이브러리의 주소가 앱끼리 같음 (재부팅하면 바뀜)</li>
+</ul>
+<h2 id="rooting-">Rooting <br></h2>
+<p>Android의 제한을 없애기 위해 최고 권한(root, UID 0)을 획득하는 것 <br></p>
+<ul>
+<li>iOS에서 제한을 없애는 것은 탈옥(Jailbreak)이라고 부름</li>
+<li>목적: 보안 진단, 시스템 파일 수정, 앱의 내부 데이터 확인, 시스템 설정 변경</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">전통적인 방식 : Boot Loader Unlock -&gt; Custom Recovery 설치 -&gt; Custom ROM 또는 su 설치</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">현재 주로 쓰는 방식 : Boot Loader Unlock -&gt; boot 이미지 패치 (Magisk) -&gt; 패치한 이미지 설치</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="전통적인 방식 : Boot Loader Unlock -> Custom Recovery 설치 -> Custom ROM 또는 su 설치현재 주로 쓰는 방식 : Boot Loader Unlock -> boot 이미지 패치 (Magisk) -> 패치한 이미지 설치"><div></div></button></div></figure></div>
+<h3 id="boot-loader-lock--unlock-">Boot Loader Lock / Unlock <br></h3>
+<table>
+<thead>
+<tr>
+<th>상태</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Locked</td>
+<td>제조사가 서명한 이미지만 허용, 펌웨어를 임의로 수정할 수 없음</td>
+</tr>
+<tr>
+<td>Unlocked</td>
+<td>직접 만든 Kernel, Recovery, ROM을 설치할 수 있음</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>개발자 옵션에서 OEM unlocking을 켠 뒤 해제, 이때 사용자 데이터는 초기화됨</li>
+<li>제조사, 모델, 지역에 따라 해제할 수 없는 기기도 있음</li>
+</ul>
+<h3 id="fastboot와-odin-">Fastboot와 Odin <br></h3>
+<p>둘 다 PC에서 USB로 기기의 플래시 메모리에 이미지를 쓰는(flashing) 방법 <br></p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>Fastboot</th>
+<th>Odin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>대상</td>
+<td>Pixel 등 여러 제조사 기기</td>
+<td>Samsung 기기</td>
+</tr>
+<tr>
+<td>기기 모드</td>
+<td>Fastboot (Bootloader) Mode</td>
+<td>Download Mode</td>
+</tr>
+<tr>
+<td>이미지 형식</td>
+<td><code>.img</code></td>
+<td><code>.tar</code>, <code>.tar.md5</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Odin은 펌웨어를 BL(Boot Loader), AP(시스템, boot, recovery), CP(모뎀), CSC(지역/통신사 설정)로 나누어 설치</li>
+<li>Samsung 기기에 비공식 이미지를 설치하면 Knox Warranty Bit가 변경되며, 되돌릴 수 없음</li>
+</ul>
+<h3 id="recovery와-twrp-">Recovery와 TWRP <br></h3>
+<p>Recovery는 일반 Android와 별도로 부팅되는 복구용 환경, 업데이트 설치와 공장 초기화를 담당 <br></p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>Stock Recovery</th>
+<th>Custom Recovery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>설치 가능한 파일</td>
+<td>제조사가 서명한 업데이트만 가능</td>
+<td>서명되지 않은 파일도 가능</td>
+</tr>
+<tr>
+<td>기능</td>
+<td>업데이트, 초기화 등 최소 기능</td>
+<td>백업/복원, 파일 관리, root 권한 ADB 셸</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>TWRP(Team Win Recovery Project): 대표적인 Custom Recovery, 터치 화면으로 조작</li>
+<li>Custom Recovery는 루팅 자체가 아니라, 시스템을 수정하기 위한 도구</li>
+</ul>
+<h3 id="custom-rom-">Custom ROM <br></h3>
+<p>AOSP 등의 소스를 수정하여 만든 Android 펌웨어 (LineageOS 등) <br></p>
+<ul>
+<li>ROM은 원래 읽기 전용 메모리를 뜻하지만, Android에서는 펌웨어 이미지를 의미</li>
+<li>Custom ROM을 설치해도 root 권한이 항상 포함되는 것은 아님</li>
+</ul>
+<h3 id="su-binary-">su binary <br></h3>
+<p>다른 사용자(기본값 root)의 권한으로 명령을 실행하는 프로그램, 루팅의 핵심 <br></p>
+<ul>
+<li>setuid: 실행한 사용자가 아닌 파일 소유자의 권한으로 실행되게 하는 권한 비트</li>
+<li>소유자가 root인 <code>su</code>에 setuid를 설정하면, 일반 사용자가 실행해도 root 권한을 얻음</li>
+<li>순정 기기에는 앱이 사용할 수 있는 <code>su</code>가 없으므로, 루팅은 결국 <code>su</code>를 사용할 수 있게 만드는 과정</li>
+<li>Android 4.3부터 앱에서 setuid가 차단되어, root로 실행 중인 데몬에 <code>su</code>가 요청을 전달하는 방식을 사용</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">앱 -&gt; su -&gt; root 데몬 -&gt; 사용자에게 허용 여부 확인 -&gt; root 셸</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="앱 -> su -> root 데몬 -> 사용자에게 허용 여부 확인 -> root 셸"><div></div></button></div></figure></div>
+<h3 id="supersu와-magisk-">SuperSU와 Magisk <br></h3>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>SuperSU</th>
+<th>Magisk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>역할</td>
+<td><code>su</code> 제공, root 권한 관리</td>
+<td><code>su</code> 제공, root 권한 관리, 모듈 기능</td>
+</tr>
+<tr>
+<td>방식</td>
+<td>초기에는 system 파티션을 직접 수정</td>
+<td>boot 이미지를 패치, system은 수정하지 않음 (systemless)</td>
+</tr>
+<tr>
+<td>상태</td>
+<td>개발 중단</td>
+<td>현재 주로 사용</td>
+</tr>
+</tbody>
+</table>
+<h3 id="보안에서-중요한-이유--3">보안에서 중요한 이유 <br></h3>
+<ul>
+<li>분석 환경: root 권한이 있으면 앱의 내부 데이터 확인, Frida 서버 실행 등이 가능</li>
+<li>루팅 탐지: 앱은 <code>su</code> 파일, 루팅 앱, Boot Loader 상태 등을 확인하여 실행을 차단</li>
+<li>위험성: root 권한을 얻은 악성 앱은 Sandbox를 넘어 다른 앱의 데이터에 접근할 수 있음</li>
+</ul>
+<h2 id="build-">Build <br></h2>
+<p>소스 코드를 기기에 설치할 수 있는 APK 파일로 만드는 과정 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">.java / .kt -&gt; 컴파일 -&gt; .class -&gt; d8 / R8 -&gt; .dex --+</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                                     </span></span><span style="--0:#e8e3d4">|</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">리소스, AndroidManifest.xml -------------------------+-&gt; APK -&gt; 서명 -&gt; 설치</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">                                                     </span></span><span style="--0:#e8e3d4">|</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">C/C++ -&gt; NDK -&gt; .so ---------------------------------+</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".java / .kt -> 컴파일 -> .class -> d8 / R8 -> .dex --+                                                     |리소스, AndroidManifest.xml -------------------------+-> APK -> 서명 -> 설치                                                     |C/C++ -> NDK -> .so ---------------------------------+"><div></div></button></div></figure></div>
+<h3 id="dex-dalvik-executable-">DEX (Dalvik Executable) <br></h3>
+<p>Dalvik VM과 ART가 실행하는 bytecode 파일, APK 안의 <code>classes.dex</code> <br></p>
+<ul>
+<li>여러 <code>.class</code> 파일을 하나로 합치고 중복되는 문자열 등을 공유하여 크기를 줄임</li>
+<li>기기가 아니라 개발자의 PC에서 빌드할 때 만들어짐</li>
+<li>Dalvik VM은 ART로 대체되었지만, DEX 형식은 그대로 사용</li>
+</ul>
+<h3 id="smali-">Smali <br></h3>
+<p>DEX bytecode를 사람이 읽을 수 있게 표현한 어셈블리 언어 <br></p>
+<ul>
+<li>기계어와 어셈블리어의 관계가 DEX와 Smali의 관계와 같음</li>
+<li>baksmali: DEX -&gt; Smali (디스어셈블), smali: Smali -&gt; DEX (어셈블)</li>
+<li>레지스터 기반: 지역 변수는 <code>v0</code>, <code>v1</code>, 메소드의 인자는 <code>p0</code>, <code>p1</code>로 표현</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>Smali</th>
+<th>Java (디컴파일)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>도구</td>
+<td>apktool</td>
+<td>jadx</td>
+</tr>
+<tr>
+<td>정확도</td>
+<td>bytecode와 거의 1:1로 대응</td>
+<td>추측하여 복원, 틀리거나 실패할 수 있음</td>
+</tr>
+<tr>
+<td>용도</td>
+<td>코드 수정(패치)</td>
+<td>코드 읽기, 로직 파악</td>
+</tr>
+</tbody>
+</table>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">APK -&gt; apktool로 분해 -&gt; Smali 수정 -&gt; 다시 빌드 -&gt; 서명 -&gt; 설치</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="APK -> apktool로 분해 -> Smali 수정 -> 다시 빌드 -> 서명 -> 설치"><div></div></button></div></figure></div>
+<ul>
+<li>수정하면 기존 서명이 깨지므로 다시 서명해야 하고, 서명을 검증하는 앱은 변조를 탐지할 수 있음</li>
+</ul>
+<h2 id="sandbox-">Sandbox <br></h2>
+<p>앱을 서로 분리하고, 악성 앱으로부터 다른 앱과 시스템을 보호하는 장치 <br></p>
+<ul>
+<li>앱마다 고유한 UID를 부여하고 별도의 프로세스에서 실행, 격리는 Linux Kernel이 담당</li>
+<li>일반 Linux의 UID는 사람(사용자)을, Android의 UID는 앱을 구분</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+----------------+  +----------------+  +----------------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|     App 1      |  |     App 2      |  | system_server  |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|   UID 10000    |  |   UID 10001    |  |    UID 1000    |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+-------+--------+  +-------+--------+  +-------+--------+</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">        </span></span><span style="--0:#e8e3d4">|                   |                   |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+-------+-------------------+-------------------+--------+</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">|                      Linux Kernel                      |</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">+--------------------------------------------------------+</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">  </span></span><span style="--0:#e8e3d4">/data/data/app1     /data/data/app2      시스템 자원</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="+----------------+  +----------------+  +----------------+|     App 1      |  |     App 2      |  | system_server  ||   UID 10000    |  |   UID 10001    |  |    UID 1000    |+-------+--------+  +-------+--------+  +-------+--------+        |                   |                   |+-------+-------------------+-------------------+--------+|                      Linux Kernel                      |+--------------------------------------------------------+  /data/data/app1     /data/data/app2      시스템 자원"><div></div></button></div></figure></div>
+<table>
+<thead>
+<tr>
+<th>보호 계층</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UID / 파일 권한 (DAC)</td>
+<td>다른 앱의 데이터 접근을 차단</td>
+</tr>
+<tr>
+<td>SELinux (MAC)</td>
+<td>정책으로 허용한 동작만 가능, root 프로세스도 제한</td>
+</tr>
+<tr>
+<td>seccomp</td>
+<td>앱이 호출할 수 있는 system call을 제한</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Java 코드와 네이티브 코드(<code>.so</code>)에 똑같이 적용</li>
+<li>앱끼리 데이터를 주고받으려면 Binder, Content Provider 등 정해진 통로를 사용</li>
+<li><code>.so</code>의 취약점으로 코드를 실행해도 해당 앱의 권한만 얻음, 벗어나려면 커널 등의 추가 취약점이 필요</li>
+</ul>
+<h2 id="code-signing-">Code Signing <br></h2>
+<p>개발자의 개인키로 앱에 서명하여, 누가 만들었는지와 변조되지 않았는지를 확인하는 것 <br></p>
+<ul>
+<li>서명되지 않은 앱은 설치할 수 없음</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">[서명] APK -&gt; Hash 값 -&gt; 개인키로 서명 -&gt; 서명값 + 인증서(공개키)를 APK에 포함</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">[검증] APK -&gt; Hash 값 계산 -&gt; 인증서의 공개키로 서명값을 검증 -&gt; 일치하면 설치</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="[서명] APK -> Hash 값 -> 개인키로 서명 -> 서명값 + 인증서(공개키)를 APK에 포함[검증] APK -> Hash 값 계산 -> 인증서의 공개키로 서명값을 검증 -> 일치하면 설치"><div></div></button></div></figure></div>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>역할</th>
+<th>공개 여부</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>개인키 (Private Key)</td>
+<td>서명을 생성</td>
+<td>개발자만 보관</td>
+</tr>
+<tr>
+<td>인증서 (Certificate)</td>
+<td>공개키와 소유자 정보를 포함, 서명을 검증</td>
+<td>APK에 포함되어 공개</td>
+</tr>
+</tbody>
+</table>
+<h3 id="서명이-보장하는-것-">서명이 보장하는 것 <br></h3>
+<ul>
+<li>무결성: 서명 후 APK가 수정되면 검증에 실패</li>
+<li>업데이트: 기존 앱과 같은 키로 서명된 앱만 덮어쓰기 설치 가능</li>
+<li>권한: 같은 키로 서명된 앱끼리만 허용하는 권한(signature)을 사용할 수 있음</li>
+</ul>
+<h3 id="서명이-보장하지-않는-것-">서명이 보장하지 않는 것 <br></h3>
+<ul>
+<li>Android는 개발자가 직접 만든 인증서(self-signed)를 허용하므로, 개발자의 실제 신원은 보장하지 않음</li>
+<li>공격자가 앱을 수정하고 자신의 키로 다시 서명하면 새 앱으로 설치 가능, 원본의 업데이트로는 설치할 수 없음</li>
+</ul>
+<h3 id="개인키가-유출되면-">개인키가 유출되면 <br></h3>
+<ul>
+<li>공격자가 만든 앱도 정상 업데이트로 인식되어, 기존 앱을 덮어쓰고 앱의 데이터에 접근할 수 있음</li>
+<li>Play App Signing: 앱 서명 키는 Google이 보관하고, 개발자는 업로드 키만 사용, 업로드 키는 유출되어도 재설정 가능</li>
+</ul>
+<h2 id="keystore-">KeyStore <br></h2>
+<p>이름은 비슷하지만 서로 다른 두 가지를 의미 <br></p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>Java keystore 파일</th>
+<th>Android Keystore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>정체</td>
+<td><code>.jks</code>, <code>.keystore</code> 파일</td>
+<td>Android가 제공하는 키 보관 시스템</td>
+</tr>
+<tr>
+<td>위치</td>
+<td>개발자의 PC</td>
+<td>사용자의 기기</td>
+</tr>
+<tr>
+<td>보관하는 키</td>
+<td>앱 서명용 개인키와 인증서</td>
+<td>앱이 실행 중 사용하는 암호키</td>
+</tr>
+<tr>
+<td>사용 시점</td>
+<td>앱을 빌드하고 배포할 때</td>
+<td>앱이 데이터를 암호화하거나 서명할 때</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>KeyStore</code>는 코드에서 사용하는 Java 클래스 이름, Android Keystore도 이 클래스로 접근</li>
+</ul>
+<h3 id="android-keystore의-동작-">Android Keystore의 동작 <br></h3>
+<p>앱에 키를 직접 주지 않고, 키를 사용하는 작업을 대신 수행 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">앱 -- 데이터 --&gt; Android Keystore (키 보관, 암호화 수행) -- 결과 --&gt; 앱</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="앱 -- 데이터 --> Android Keystore (키 보관, 암호화 수행) -- 결과 --> 앱"><div></div></button></div></figure></div>
+<table>
+<thead>
+<tr>
+<th>보관 위치</th>
+<th>특징</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TEE (Trusted Execution Environment)</td>
+<td>메인 CPU 안에서 Android와 격리된 실행 환경</td>
+</tr>
+<tr>
+<td>StrongBox</td>
+<td>자체 CPU와 저장소를 가진 별도의 보안 칩, TEE보다 강하게 격리</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>키가 앱 프로세스의 메모리에 올라오지 않음</li>
+<li>하드웨어에 보관된 키는 Android OS가 뚫려도 기기 밖으로 추출하기 어려움</li>
+<li>사용자 인증(지문 등)을 거쳐야만 키를 사용하도록 제한할 수 있음</li>
+</ul>
+<h3 id="보안에서-중요한-이유--4">보안에서 중요한 이유 <br></h3>
+<ul>
+<li>하드코딩된 키: 코드나 <code>.so</code>에 키를 넣으면 리버싱으로 찾을 수 있으므로, 앱 진단에서 우선 확인</li>
+<li>Keystore의 한계: 키 추출은 막아도 사용까지 막지는 못함, 앱을 장악하면 앱의 권한으로 암호화/복호화를 요청할 수 있음</li>
+</ul>
+<h2 id="apk-android-package-">APK (Android Package) <br></h2>
+<p>앱 실행에 필요한 코드, 리소스, 설정을 하나로 묶은 설치 파일, 내부는 ZIP 형식 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">app.apk</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">├── AndroidManifest.xml</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">├── classes.dex</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">├── lib/</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">├── res/</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">├── resources.arsc</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">├── assets/</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4"> </span></span><span style="--0:#e8e3d4">└── META-INF/</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="app.apk ├── AndroidManifest.xml ├── classes.dex ├── lib/ ├── res/ ├── resources.arsc ├── assets/ └── META-INF/"><div></div></button></div></figure></div>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AndroidManifest.xml</td>
+<td>패키지명, 권한, 구성 요소(Activity 등)를 선언하는 설정 파일</td>
+</tr>
+<tr>
+<td>classes.dex</td>
+<td>앱의 코드가 담긴 DEX bytecode, 코드가 많으면 <code>classes2.dex</code> 등으로 나뉨</td>
+</tr>
+<tr>
+<td>lib/</td>
+<td>네이티브 라이브러리(<code>.so</code>), <code>arm64-v8a</code> 등 CPU 종류별 폴더로 구분</td>
+</tr>
+<tr>
+<td>res/</td>
+<td>아이콘, 레이아웃 등 리소스 ID로 접근하는 자원</td>
+</tr>
+<tr>
+<td>resources.arsc</td>
+<td>리소스 ID와 실제 값(문자열 등)이나 파일 경로를 연결하는 표</td>
+</tr>
+<tr>
+<td>assets/</td>
+<td>원본 그대로 저장되어 파일 이름으로 접근하는 자원</td>
+</tr>
+<tr>
+<td>META-INF/</td>
+<td>v1 서명 정보와 인증서</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>AndroidManifest.xml</code>은 바이너리 형식으로 저장되므로, 압축만 풀면 읽을 수 없고 apktool, jadx 등으로 변환해야 함</li>
+<li>v2 이상의 서명은 META-INF가 아니라 APK Signing Block이라는 별도 영역에 저장</li>
+</ul>
+<h3 id="res와-assets의-차이-">res와 assets의 차이 <br></h3>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>res</th>
+<th>assets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>접근 방법</td>
+<td>리소스 ID (<code>R.string.name</code> 등)</td>
+<td>파일 이름</td>
+</tr>
+<tr>
+<td>폴더 구조</td>
+<td>정해진 이름만 사용 (<code>layout</code>, <code>drawable</code> 등)</td>
+<td>자유롭게 구성</td>
+</tr>
+<tr>
+<td>용도</td>
+<td>화면 구성, 언어나 화면 크기별 자원</td>
+<td>게임 데이터, 웹 페이지, 모델 파일 등</td>
+</tr>
+</tbody>
+</table>
+<h3 id="보안에서-중요한-이유--5">보안에서 중요한 이유 <br></h3>
+<p>앱을 분석할 때 확인하는 순서와 내용 <br></p>
+<ol>
+<li>AndroidManifest.xml: 공개된(exported) 구성 요소, 과도한 권한, <code>debuggable</code>, <code>allowBackup</code> 설정</li>
+<li>classes.dex: 앱의 로직, 하드코딩된 키나 서버 주소</li>
+<li>lib/: <code>.so</code>에 숨긴 루팅 탐지, 암호화 로직</li>
+<li>resources.arsc, assets/: 문자열이나 설정 파일에 남은 키, 숨겨둔 추가 코드</li>
+</ol>
+<h2 id="androidmanifestxml-">AndroidManifest.xml <br></h2>
+<p>앱의 정보와 구성 요소를 시스템에 알려주는 설정 파일, 앱 분석의 출발점 <br></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>패키지 이름</td>
+<td>기기에서 앱을 구분하는 고유한 이름</td>
+</tr>
+<tr>
+<td>구성 요소</td>
+<td>Activity, Service, Broadcast Receiver, Content Provider 선언</td>
+</tr>
+<tr>
+<td>권한</td>
+<td>앱이 요청하는 권한(uses-permission)과 직접 정의한 권한(permission)</td>
+</tr>
+<tr>
+<td>라이브러리</td>
+<td>앱이 사용하는 외부 공유 라이브러리</td>
+</tr>
+<tr>
+<td>앱 설정</td>
+<td><code>debuggable</code>, <code>allowBackup</code> 등</td>
+</tr>
+</tbody>
+</table>
+<h3 id="exported-">exported <br></h3>
+<p>다른 앱이 해당 구성 요소를 실행하거나 접근할 수 있는지 정하는 속성 <br></p>
+<ul>
+<li><code>true</code>: 다른 앱에서 접근 가능, <code>false</code>: 같은 앱(같은 UID)과 시스템만 접근 가능</li>
+<li>공격자가 다른 앱에서 접근할 수 있는 입구이므로, Manifest에서 가장 먼저 확인</li>
+<li>Android 12부터(targetSdk 31 이상) intent-filter가 있는 구성 요소는 <code>exported</code> 값을 반드시 명시해야 함</li>
+</ul>
+<h3 id="공유-uid-shareduserid-">공유 UID (sharedUserId) <br></h3>
+<p>여러 앱이 같은 UID를 사용하도록 설정하는 기능 <br></p>
+<ul>
+<li>같은 키로 서명된 앱끼리만 가능</li>
+<li>UID가 같으면 Sandbox가 분리되지 않으므로 서로의 데이터에 접근 가능, 한 앱이 뚫리면 나머지 앱도 위험</li>
+<li>API 29(Android 10)부터 사용을 권장하지 않음(deprecated)</li>
+</ul>
+<h2 id="application-components-">Application Components <br></h2>
+<p>앱을 이루는 4가지 구성 요소, 각각이 시스템이나 다른 앱이 앱에 들어오는 진입점 역할 <br></p>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>역할</th>
+<th>예시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity</td>
+<td>사용자와 상호작용하는 화면</td>
+<td>로그인 화면</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>화면 없이 백그라운드에서 작업</td>
+<td>음악 재생, 파일 다운로드</td>
+</tr>
+<tr>
+<td>Broadcast Receiver</td>
+<td>시스템이나 앱이 보낸 이벤트를 수신</td>
+<td>부팅 완료, SMS 수신</td>
+</tr>
+<tr>
+<td>Content Provider</td>
+<td>앱의 데이터를 다른 앱과 공유</td>
+<td>연락처</td>
+</tr>
+</tbody>
+</table>
+<h3 id="intent-">Intent <br></h3>
+<p>구성 요소를 실행하거나 데이터를 전달할 때 사용하는 요청 메시지 <br></p>
+<ul>
+<li>명시적(Explicit) Intent: 실행할 대상을 직접 지정</li>
+<li>암시적(Implicit) Intent: 할 일(action)만 지정하면 시스템이 처리할 수 있는 앱을 찾아 연결</li>
+<li>intent-filter: 구성 요소가 어떤 암시적 Intent를 받을지 Manifest에 선언한 것</li>
+<li>Activity, Service, Broadcast Receiver는 Intent로, Content Provider는 <code>content://</code> 주소로 접근</li>
+</ul>
+<h3 id="activity-생명주기-">Activity 생명주기 <br></h3>
+<p>화면의 상태가 바뀔 때마다 시스템이 정해진 메소드를 호출 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">onCreate -&gt; onStart -&gt; onResume -&gt; [Running] -&gt; onPause -&gt; onStop -&gt; onDestroy</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">               </span></span><span style="--0:#e8e3d4">^          ^                        |          |</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">               </span></span><span style="--0:#e8e3d4">|          +------------------------+          |</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">               </span></span><span style="--0:#e8e3d4">+----------------- onRestart ------------------+</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="onCreate -> onStart -> onResume -> [Running] -> onPause -> onStop -> onDestroy               ^          ^                        |          |               |          +------------------------+          |               +----------------- onRestart ------------------+"><div></div></button></div></figure></div>
+<table>
+<thead>
+<tr>
+<th>메소드</th>
+<th>호출 시점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>onCreate</td>
+<td>Activity가 처음 만들어질 때, 화면 구성 등 초기화를 수행</td>
+</tr>
+<tr>
+<td>onStart</td>
+<td>화면이 사용자에게 보이기 시작할 때</td>
+</tr>
+<tr>
+<td>onResume</td>
+<td>맨 앞에 표시되어 사용자와 상호작용을 시작할 때</td>
+</tr>
+<tr>
+<td>onPause</td>
+<td>포커스를 잃을 때, 화면 일부는 아직 보일 수 있음</td>
+</tr>
+<tr>
+<td>onStop</td>
+<td>화면이 완전히 보이지 않을 때</td>
+</tr>
+<tr>
+<td>onRestart</td>
+<td>멈췄던(onStop) Activity가 다시 시작되기 직전</td>
+</tr>
+<tr>
+<td>onDestroy</td>
+<td>Activity가 종료되어 제거되기 직전</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>메모리가 부족하면 시스템이 프로세스를 강제 종료하므로, onDestroy는 호출되지 않을 수 있음</li>
+<li>onCreate는 화면이 만들어질 때 실행되므로, 루팅 탐지 등의 초기 검사를 찾을 때 먼저 확인</li>
+</ul>
+<h3 id="service-">Service <br></h3>
+<p>화면 없이 오래 걸리는 작업을 수행하거나, 다른 프로세스에 기능을 제공 <br></p>
+<ul>
+<li>Started: 시작 요청을 받으면 작업이 끝날 때까지 실행</li>
+<li>Bound: 다른 구성 요소가 연결(bind)하여 기능을 호출, 다른 프로세스와는 Binder로 통신</li>
+<li>별도의 스레드가 아니라 기본적으로 앱의 메인 스레드에서 실행</li>
+</ul>
+<h3 id="broadcast-receiver-">Broadcast Receiver <br></h3>
+<p>시스템이나 앱이 보내는 이벤트(Broadcast)를 받아서 처리 <br></p>
+<ul>
+<li>앱이 실행 중이 아니어도 이벤트를 받을 수 있음</li>
+<li>Android 8.0부터는 배터리 절약을 위해, Manifest에 등록한 Receiver가 받을 수 있는 암시적 Broadcast를 제한</li>
+</ul>
+<h3 id="content-provider-">Content Provider <br></h3>
+<p>데이터를 직접 공개하지 않고, 정해진 통로로만 읽고 쓰게 하는 구성 요소 <br></p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">다른 앱 &lt;-- content:// --&gt; Content Provider &lt;--&gt; 데이터 (SQLite, 파일 등)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="다른 앱 <-- content:// --> Content Provider <--> 데이터 (SQLite, 파일 등)"><div></div></button></div></figure></div>
+<ul>
+<li>authorities: Provider를 구분하는 고유한 이름, <code>content://</code> 주소에 사용</li>
+<li>읽기 권한(readPermission)과 쓰기 권한(writePermission)을 따로 설정</li>
+</ul>
+<h3 id="보안에서-중요한-이유--6">보안에서 중요한 이유 <br></h3>
+<p>공개된(exported) 구성 요소에 권한 검사가 없으면, 악성 앱이 직접 호출할 수 있음 <br></p>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>발생할 수 있는 문제</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity</td>
+<td>인증 화면을 건너뛰고 내부 화면에 접근</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>다른 앱이 내부 기능을 무단으로 실행</td>
+</tr>
+<tr>
+<td>Broadcast Receiver</td>
+<td>가짜 이벤트를 보내 기능을 실행</td>
+</tr>
+<tr>
+<td>Content Provider</td>
+<td>데이터 노출, SQL Injection, Path Traversal</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Content Provider가 공개된 상태에서 쓰기 권한만 설정하면, 읽기는 누구나 가능할 수 있음</li>
+</ul>
+<h2 id="manifest-분석-체크리스트-">Manifest 분석 체크리스트 <br></h2>
+<p>앱을 분석할 때 AndroidManifest.xml에서 확인하는 지점, 위에서부터 순서대로 확인 <br></p>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>확인할 곳</th>
+<th>확인할 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>package, SDK 버전</td>
+<td>분석 대상의 이름, <code>minSdkVersion</code>과 <code>targetSdkVersion</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>uses-permission</td>
+<td>앱의 기능에 비해 과도한 권한을 요청하는지</td>
+</tr>
+<tr>
+<td>3</td>
+<td>permission</td>
+<td>직접 정의한 권한의 보호 수준(protectionLevel)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>application 속성</td>
+<td><code>debuggable</code>, <code>allowBackup</code>, <code>usesCleartextTraffic</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>구성 요소</td>
+<td><code>exported</code> 값과 권한 검증 여부</td>
+</tr>
+<tr>
+<td>6</td>
+<td>intent-filter</td>
+<td>외부에서 받는 요청(action), 앱을 여는 URL 주소(Deep Link)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="application-속성-">Application 속성 <br></h3>
+<table>
+<thead>
+<tr>
+<th>속성</th>
+<th><code>true</code>일 때의 위험</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>debuggable</td>
+<td>디버거를 연결해 실행 중인 값을 확인/변조하고, 루팅 없이 앱의 내부 데이터에 접근 가능</td>
+</tr>
+<tr>
+<td>allowBackup</td>
+<td>백업 기능으로 앱의 내부 데이터가 추출될 수 있음</td>
+</tr>
+<tr>
+<td>usesCleartextTraffic</td>
+<td>암호화되지 않은 HTTP 통신을 허용, 도청과 변조 가능</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>allowBackup</code>는 기본값이 <code>true</code>이므로, Manifest에 없으면 허용된 것으로 판단</li>
+<li><code>allowBackup</code>: targetSdk 31 이상인 앱은 Android 12부터 <code>adb backup</code>에서 앱 데이터가 제외됨 (<code>debuggable</code>인 앱은 예외)</li>
+</ul>
+<h3 id="permission-">Permission <br></h3>
+<p>구성 요소에 권한이 설정되어 있어도, 보호 수준이 낮으면 공격자의 앱도 권한을 얻을 수 있음 <br></p>
+<table>
+<thead>
+<tr>
+<th>protectionLevel</th>
+<th>권한을 얻는 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>normal</td>
+<td>요청만 하면 자동으로 허용 (기본값)</td>
+</tr>
+<tr>
+<td>dangerous</td>
+<td>사용자가 허용해야 함</td>
+</tr>
+<tr>
+<td>signature</td>
+<td>같은 키로 서명된 앱만 허용</td>
+</tr>
+</tbody>
+</table>
+<h3 id="구성-요소별-확인할-내용-">구성 요소별 확인할 내용 <br></h3>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th><code>exported="true"</code>일 때 확인할 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity</td>
+<td>인증 없이 열리는 내부 화면이 있는지, 전달받은 Intent 값을 검증하는지</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>다른 앱이 호출할 수 있는 기능이 무엇인지, 호출한 앱을 검증하는지</td>
+</tr>
+<tr>
+<td>Broadcast Receiver</td>
+<td>가짜 이벤트를 보내면 중요한 동작이 실행되는지</td>
+</tr>
+<tr>
+<td>Content Provider</td>
+<td>읽기/쓰기 권한이 모두 설정되어 있는지, 민감한 정보가 노출되는지</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>첫 화면(Launcher Activity)은 <code>exported="true"</code>가 정상, 공개 자체가 아니라 권한 검증이 없는 것이 문제</li>
+<li>Content Provider: 개인정보, 인증 토큰 등의 노출과 함께 SQL Injection, Path Traversal도 확인</li>
+<li><code>exported="false"</code>여도 <code>grantUriPermissions</code>가 설정되어 있으면, 앱이 임시로 접근 권한을 넘겨줄 수 있음</li>
+</ul>
+<h3 id="분석-흐름-">분석 흐름 <br></h3>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e8e3d4">Manifest에서 공개된 구성 요소 확인</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">  </span></span><span style="--0:#e8e3d4">-&gt; 권한과 보호 수준 확인</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">  </span></span><span style="--0:#e8e3d4">-&gt; 코드(jadx)에서 입력값 검증과 처리 내용 확인</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e8e3d4">  </span></span><span style="--0:#e8e3d4">-&gt; 실제로 호출하여 민감한 정보나 기능이 노출되는지 확인</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="Manifest에서 공개된 구성 요소 확인  -> 권한과 보호 수준 확인  -> 코드(jadx)에서 입력값 검증과 처리 내용 확인  -> 실제로 호출하여 민감한 정보나 기능이 노출되는지 확인"><div></div></button></div></figure></div>
+<ul>
+<li>Manifest는 가능성을 알려줄 뿐이므로, 취약점인지는 코드와 실행 결과로 확인</li>
+<li>코드에서 직접 권한을 검사하거나 Receiver를 등록할 수도 있으므로, Manifest만으로 판단하지 않음</li>
+</ul>
+<hr>
+<p>원문: <a href="https://github.com/danielcho02/pwnable_lab/blob/HEAD/mobile/android/README.md">pwnable_lab/mobile/android/README.md</a></p>
+</div><div class="xrefs" data-pagefind-ignore data-astro-cid-g5songws><a href="#toc-title" class="jump" data-jump data-astro-cid-g5songws>↑ 목차</a><nav aria-label="같은 분류의 글" data-astro-cid-g5songws><a rel="prev" href="/notes/arm/" data-astro-cid-g5songws>← 이전 글　ARM Architecture</a></nav></div></article></main><footer><details class="keys" data-keys hidden data-astro-cid-aiqoecje><summary data-astro-cid-aiqoecje>키보드 단축키 [?]</summary><p data-astro-cid-aiqoecje><kbd data-astro-cid-aiqoecje>/</kbd> 검색 · <kbd data-astro-cid-aiqoecje>Esc</kbd> 검색창에서 나가기 · <kbd data-astro-cid-aiqoecje>g h</kbd> 홈</p><p data-astro-cid-aiqoecje><kbd data-astro-cid-aiqoecje>Alt + 1~6</kbd> 또는 <kbd data-astro-cid-aiqoecje>g 1~6</kbd> 상단 메뉴 이동</p><label data-astro-cid-aiqoecje><input type="checkbox" checked data-astro-cid-aiqoecje> 단축키 사용</label></details><script>
+  (() => {
+    const help = document.querySelector('[data-keys]');
+    const toggle = help.querySelector('input');
+    const pref = 'kirin:shortcuts';
+    help.hidden = false;
+    try {
+      toggle.checked = localStorage.getItem(pref) !== 'off';
+    } catch { /* Storage can be disabled. */ }
+    toggle.addEventListener('change', () => {
+      try {
+        localStorage.setItem(pref, toggle.checked ? 'on' : 'off');
+      } catch { /* Keep the setting for this page. */ }
+    });
+
+    let prefixUntil = 0;
+    document.addEventListener('keydown', (e) => {
+      if (!toggle.checked || e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey) return;
+      const target = e.target;
+      const prefixed = performance.now() < prefixUntil;
+      prefixUntil = 0;
+      if (target.matches('input[type=search]') && e.key === 'Escape') {
+        e.preventDefault();
+        target.blur();
+        return;
+      }
+      if (target.isContentEditable || target.closest('input,textarea,select,button,pre,code,[role=textbox]')) return;
+      const menu = document.querySelectorAll('.site-header nav a');
+      if ((e.altKey || prefixed) && !e.shiftKey && /^Digit[1-6]$/.test(e.code)) {
+        e.preventDefault();
+        menu[Number(e.code.slice(-1)) - 1]?.click();
+      } else if (!e.altKey && e.key === '?') {
+        e.preventDefault();
+        help.open = !help.open;
+        help.querySelector('summary').focus();
+      } else if (!e.altKey && !e.shiftKey) {
+        if (e.key === '/') {
+          e.preventDefault();
+          const input = document.querySelector('input[type=search]');
+          if (input) input.focus();
+          else document.querySelector('.site-header a[href="/search/"]').click();
+        } else if (e.key === 'g') {
+          prefixUntil = performance.now() + 1000;
+        } else if (prefixed && e.key === 'h') {
+          document.querySelector('.site-header .brand').click();
+        }
+      }
+    });
+  })();
+</script></footer></div></body></html>
